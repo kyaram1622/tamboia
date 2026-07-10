@@ -1,0 +1,161 @@
+
+
+import numpy as np
+import pandas as pd
+from datetime import datetime, timedelta
+
+# Semilla fija para que el dataset sea reproducible
+np.random.seed(42)
+
+CATALOGO = {
+    "Bebidas": [
+        "Coca Cola 500ml", "Inca Kola 500ml", "Agua San Luis 625ml",
+        "Red Bull 250ml", "Gatorade 500ml", "Cafe Listo Tambo",
+        "Cerveza Pilsen 355ml", "Jugo Frugos 296ml",
+    ],
+    "Snacks y alimentos preparados": [
+        "Sandwich de Pollo", "Empanada de Carne", "Hot Dog Tambo",
+        "Papas Lays", "Galletas Oreo", "Chizitos", "Chocolate Sublime",
+    ],
+    "Higiene y cuidado personal": [
+        "Jabon Dove", "Shampoo Sedal", "Desodorante Rexona",
+        "Pasta Dental Colgate", "Papel Higienico Suave",
+    ],
+    "Limpieza del hogar": [
+        "Detergente Ariel", "Limpiapisos Sapolio", "Esponja Scotch Brite",
+        "Ambientador Glade",
+    ],
+    "Marca propia": [
+        "Agua Tambo+", "Snack Mix Tambo+", "Bebida Energizante Tambo+",
+    ],
+    "Servicios digitales": [
+        "Recarga Claro", "Recarga Movistar", "Pago de Luz",
+        "Recarga Lima Pass",
+    ],
+}
+
+TIENDAS = [
+    "Tambo Miraflores", "Tambo San Isidro", "Tambo Surco",
+    "Tambo Comas", "Tambo San Juan de Lurigancho", "Tambo Chincha",
+    "Tambo La Molina", "Tambo Los Olivos",
+]
+
+PROMOCIONES = ["Sin promocion", "2x1", "Descuento 20%", "Combo especial"]
+
+DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
+
+
+_TODOS_LOS_PRODUCTOS = sorted({p for lista in CATALOGO.values() for p in lista})
+_rng_popularidad = np.random.RandomState(123)
+POPULARIDAD_PRODUCTO = {
+    p: _rng_popularidad.uniform(0.4, 2.6) for p in _TODOS_LOS_PRODUCTOS
+}
+
+
+def _temporada(fecha: datetime) -> str:
+    """Determina la temporada del ano segun la fecha (campanas comerciales en Peru)."""
+    mes, dia = fecha.month, fecha.day
+    if mes == 12 or (mes == 1 and dia <= 5):
+        return "Navidad"
+    if mes == 7 and 20 <= dia <= 31:
+        return "Fiestas Patrias"
+    if mes in (1, 2):
+        return "Verano"
+    if mes in (3, 4, 5):
+        return "Otono"
+    if mes in (6, 7, 8):
+        return "Invierno"
+    return "Primavera"
+
+
+def _factor_demanda(producto: str, categoria: str, dia_semana: str, hora: int, temporada: str, promo: str) -> float:
+    """
+    Aplica factores realistas que afectan la demanda, para que el dataset
+    simulado refleje patrones de consumo coherentes (igual a lo descrito
+    en el marco teorico: la temporada, el dia y la ubicacion influyen en las ventas).
+    """
+    factor = POPULARIDAD_PRODUCTO.get(producto, 1.0)
+
+    if categoria == "Bebidas":
+        if dia_semana in ("Viernes", "Sabado"):
+            factor *= 1.6
+        if hora >= 18:
+            factor *= 1.4
+
+    if categoria == "Snacks y alimentos preparados":
+        if 12 <= hora <= 14 or hora >= 19:
+            factor *= 1.5
+
+    if temporada == "Navidad":
+        factor *= 1.8
+    elif temporada == "Fiestas Patrias":
+        factor *= 1.5
+    elif temporada == "Verano" and categoria == "Bebidas":
+        factor *= 1.7
+
+    if promo != "Sin promocion":
+        factor *= 1.4
+
+    return factor
+
+
+def generar_dataset(n_dias: int = 180, semillas_por_dia: int = 60) -> pd.DataFrame:
+    
+    fecha_fin = datetime(2026, 6, 19)
+    fecha_inicio = fecha_fin - timedelta(days=n_dias)
+
+    registros = []
+    fecha_actual = fecha_inicio
+
+    while fecha_actual <= fecha_fin:
+        dia_semana = DIAS_SEMANA[fecha_actual.weekday()]
+        temporada = _temporada(fecha_actual)
+
+        for _ in range(semillas_por_dia):
+            categoria = np.random.choice(list(CATALOGO.keys()))
+            producto = np.random.choice(CATALOGO[categoria])
+            tienda = np.random.choice(TIENDAS)
+            hora = int(np.clip(np.random.normal(loc=15, scale=5), 6, 23))
+            promo = np.random.choice(PROMOCIONES, p=[0.65, 0.15, 0.12, 0.08])
+
+            factor = _factor_demanda(producto, categoria, dia_semana, hora, temporada, promo)
+            base = np.random.poisson(lam=4)
+            cantidad_vendida = max(1, int(base * factor))
+
+            registros.append({
+                "producto": producto,
+                "categoria": categoria,
+                "tienda": tienda,
+                "fecha_venta": fecha_actual.strftime("%Y-%m-%d"),
+                "dia_semana": dia_semana,
+                "temporada": temporada,
+                "hora_compra": hora,
+                "promocion": promo,
+                "cantidad_vendida": cantidad_vendida,
+            })
+
+        fecha_actual += timedelta(days=1)
+
+    df = pd.DataFrame(registros)
+
+    duplicados = df.sample(frac=0.01, random_state=1)
+    df = pd.concat([df, duplicados], ignore_index=True)
+
+    idx_nulos = df.sample(frac=0.015, random_state=2).index
+    df.loc[idx_nulos, "cantidad_vendida"] = np.nan
+
+    idx_nulos_promo = df.sample(frac=0.01, random_state=3).index
+    df.loc[idx_nulos_promo, "promocion"] = None
+
+    df["categoria"] = df["categoria"].replace({
+        "Bebidas": "Bebidas",
+    })
+
+    return df.sample(frac=1, random_state=7).reset_index(drop=True)
+
+
+if __name__ == "__main__":
+    data = generar_dataset()
+    data.to_csv("dataset_tambo_ventas.csv", index=False)
+    print(f"Dataset generado: {len(data)} registros")
+    print(data.head())
