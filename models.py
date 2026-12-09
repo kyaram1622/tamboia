@@ -34,30 +34,73 @@ def dividir_datos(df: pd.DataFrame, test_size: float = 0.2, random_state: int = 
     """
     Divide los datos evitando que registros de una misma combinación
     producto-tienda aparezcan tanto en entrenamiento como en prueba.
-
-    Se conserva una partición estratificada aleatoria como alternativa
-    para dataframes antiguos que no incluyan la columna de agrupación.
     """
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df debe ser un pandas.DataFrame.")
+    if df.empty:
+        raise ValueError("No se puede dividir un conjunto de datos vacío.")
+    if not 0 < test_size < 1:
+        raise ValueError("test_size debe ser mayor que 0 y menor que 1.")
+    if "nivel_demanda" not in df.columns:
+        raise ValueError("Falta la columna objetivo 'nivel_demanda'.")
+
     X_cols = obtener_variables_predictoras(df)
-    X = df[X_cols]
-    y = df["nivel_demanda"]
+    if not X_cols:
+        raise ValueError(
+            "No se encontraron variables predictoras. Ejecuta primero el preprocesamiento."
+        )
+
+    X = df[X_cols].copy()
+    y = df["nivel_demanda"].copy()
+    if y.isna().any():
+        raise ValueError("La columna 'nivel_demanda' contiene valores nulos.")
+    if y.nunique() < 2:
+        raise ValueError("Se necesitan al menos dos niveles de demanda para entrenar.")
+    if X.isna().any().any():
+        raise ValueError("Las variables predictoras contienen valores nulos.")
+    if not all(pd.api.types.is_numeric_dtype(X[col]) for col in X.columns):
+        raise ValueError("Todas las variables predictoras deben ser numéricas.")
 
     if "grupo_producto_tienda" in df.columns:
+        grupos = df["grupo_producto_tienda"]
+        if grupos.isna().any():
+            raise ValueError("La columna 'grupo_producto_tienda' contiene valores nulos.")
+        n_grupos = grupos.nunique()
         n_splits = max(2, round(1 / test_size))
+        if n_grupos < n_splits:
+            raise ValueError(
+                f"La partición agrupada necesita al menos {n_splits} grupos "
+                f"producto-tienda; se encontraron {n_grupos}."
+            )
         splitter = StratifiedGroupKFold(
             n_splits=n_splits,
             shuffle=True,
             random_state=random_state,
         )
-        train_idx, test_idx = next(
-            splitter.split(X, y, groups=df["grupo_producto_tienda"])
-        )
+        try:
+            train_idx, test_idx = next(
+                splitter.split(X, y, groups=grupos)
+            )
+        except ValueError as exc:
+            raise ValueError(
+                "No fue posible crear una partición estratificada por producto-tienda. "
+                "Revisa la cantidad de grupos y la distribución de los niveles de demanda."
+            ) from exc
         X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
         y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
     else:
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=test_size, random_state=random_state, stratify=y
-        )
+        try:
+            X_train, X_test, y_train, y_test = train_test_split(
+                X, y, test_size=test_size, random_state=random_state, stratify=y
+            )
+        except ValueError as exc:
+            raise ValueError(
+                "No fue posible dividir los datos de forma estratificada. "
+                "Se necesitan suficientes registros de cada nivel de demanda."
+            ) from exc
+
+    if X_train.empty or X_test.empty:
+        raise ValueError("La partición produjo un conjunto de entrenamiento o prueba vacío.")
 
     return X_train, X_test, y_train, y_test, X_cols
 
