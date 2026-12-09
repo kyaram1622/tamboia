@@ -18,6 +18,7 @@ from api.schemas import (
     ApiUserCreate,
     ApiUserRead,
     LoginRequest,
+    PasswordChangeRequest,
     RecommendationRequest,
     RecommendationResponse,
     SaleRecordCreate,
@@ -53,7 +54,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Tambo+ IA API",
     description="API REST para recomendaciones y registros de ventas con autenticación.",
-    version="1.2.0",
+    version="1.3.0",
     lifespan=lifespan,
 )
 
@@ -132,11 +133,37 @@ def login(
         )
 
     login_attempt_limiter.reset(attempt_key)
-    token = create_access_token(user.username, user.role)
+    token = create_access_token(user.username, user.role, user.token_version)
     return {
         "access_token": token,
         "token_type": "bearer",
         "expires_in": TOKEN_MINUTES * 60,
+    }
+
+
+@app.post("/api/v1/auth/change-password")
+def cambiar_contrasena(
+    payload: PasswordChangeRequest,
+    db: Session = Depends(get_db),
+    current_user: ApiUser = Depends(get_current_user),
+):
+    """Cambia la contraseña propia y revoca los JWT emitidos anteriormente."""
+    if not verify_password(payload.current_password, current_user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La contraseña actual no es correcta.",
+        )
+    if payload.current_password == payload.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La nueva contraseña debe ser diferente de la actual.",
+        )
+
+    current_user.hashed_password = hash_password(payload.new_password)
+    current_user.token_version += 1
+    db.commit()
+    return {
+        "detail": "Contraseña actualizada. Inicia sesión nuevamente.",
     }
 
 

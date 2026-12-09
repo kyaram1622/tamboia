@@ -39,12 +39,13 @@ def verify_password(password: str, hashed_password: str) -> bool:
     return password_hash.verify(password, hashed_password)
 
 
-def create_access_token(username: str, role: str) -> str:
-    """Genera un JWT firmado con vencimiento limitado."""
+def create_access_token(username: str, role: str, token_version: int = 0) -> str:
+    """Genera un JWT firmado con vencimiento limitado y versión de credenciales."""
     now = datetime.now(timezone.utc)
     payload = {
         "sub": username,
         "role": role,
+        "ver": token_version,
         "iat": now,
         "exp": now + timedelta(minutes=TOKEN_MINUTES),
     }
@@ -72,7 +73,13 @@ def get_current_user(
             options={"require": ["exp", "sub"]},
         )
         username = payload.get("sub")
-        if not isinstance(username, str) or not username:
+        token_version = payload.get("ver", 0)
+        if (
+            not isinstance(username, str)
+            or not username
+            or not isinstance(token_version, int)
+            or isinstance(token_version, bool)
+        ):
             raise unauthorized
     except (jwt.InvalidTokenError, HTTPException) as error:
         if isinstance(error, HTTPException) and error.status_code == 503:
@@ -80,7 +87,11 @@ def get_current_user(
         raise unauthorized from error
 
     user = db.scalar(select(ApiUser).where(ApiUser.username == username))
-    if user is None or not user.is_active:
+    if (
+        user is None
+        or not user.is_active
+        or token_version != user.token_version
+    ):
         raise unauthorized
     return user
 
