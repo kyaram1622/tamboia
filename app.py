@@ -288,6 +288,8 @@ def inicializar_estado():
         st.session_state.modelos_entrenados = False
     if "registros_nuevos" not in st.session_state:
         st.session_state.registros_nuevos = []
+    if "mensaje_retroalimentacion" not in st.session_state:
+        st.session_state.mensaje_retroalimentacion = None
 
 
 def entrenar_todos_los_modelos():
@@ -977,13 +979,52 @@ elif pagina == "🔁  7. Retroalimentacion":
     section_card_close()
 
     if reentrenar_click:
+        accuracy_anterior = (
+            st.session_state.eval_rf["metricas"]["accuracy"]
+            if st.session_state.modelos_entrenados else None
+        )
+        registros_anteriores = len(st.session_state.df_crudo)
+
         with st.spinner("Generando nuevos datos, reprocesando y reentrenando..."):
             nuevos = generar_dataset(n_dias=dias_extra, semillas_por_dia=60)
-            st.session_state.df_crudo = pd.concat([st.session_state.df_crudo, nuevos], ignore_index=True)
-            st.session_state.resultado_prep = ejecutar_pipeline_completo(st.session_state.df_crudo)
+            st.session_state.df_crudo = pd.concat(
+                [st.session_state.df_crudo, nuevos], ignore_index=True
+            )
+            st.session_state.resultado_prep = ejecutar_pipeline_completo(
+                st.session_state.df_crudo
+            )
             entrenar_todos_los_modelos()
-        st.success(f"✅ Se agregaron {len(nuevos):,} nuevos registros y el sistema fue reentrenado.")
+
+        accuracy_nueva = st.session_state.eval_rf["metricas"]["accuracy"]
+        st.session_state.mensaje_retroalimentacion = {
+            "registros_agregados": len(nuevos),
+            "registros_anteriores": registros_anteriores,
+            "registros_totales": len(st.session_state.df_crudo),
+            "accuracy_anterior": accuracy_anterior,
+            "accuracy_nueva": accuracy_nueva,
+            "dias": dias_extra,
+        }
         st.rerun()
+
+    mensaje = st.session_state.get("mensaje_retroalimentacion")
+    if mensaje:
+        st.success(
+            f"✅ Se agregaron {mensaje['registros_agregados']:,} registros "
+            f"({mensaje['dias']} días). El modelo fue reentrenado correctamente."
+        )
+        st.info(
+            f"Registros: {mensaje['registros_anteriores']:,} → "
+            f"{mensaje['registros_totales']:,}. "
+            f"Exactitud Random Forest: "
+            + (
+                f"{mensaje['accuracy_anterior']:.1%} → "
+                if mensaje["accuracy_anterior"] is not None else "sin medición previa → "
+            )
+            + f"{mensaje['accuracy_nueva']:.1%}."
+        )
+        if st.button("Cerrar confirmación", key="cerrar_mensaje_retroalimentacion"):
+            st.session_state.mensaje_retroalimentacion = None
+            st.rerun()
 
     if st.session_state.modelos_entrenados:
         kpi_grid([
