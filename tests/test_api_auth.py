@@ -27,21 +27,21 @@ def auth_client(monkeypatch):
     Base.metadata.create_all(bind=engine)
 
     with TestingSessionLocal() as db:
-        db.add(
-            ApiUser(
-                username="admin-test",
-                hashed_password=hash_password("password-segura-123"),
-                role="ADMIN",
-                is_active=True,
-            )
-        )
-        db.add(
-            ApiUser(
-                username="analyst-test",
-                hashed_password=hash_password("password-segura-456"),
-                role="ANALYST",
-                is_active=True,
-            )
+        db.add_all(
+            [
+                ApiUser(
+                    username="admin-test",
+                    hashed_password=hash_password("password-segura-123"),
+                    role="ADMIN",
+                    is_active=True,
+                ),
+                ApiUser(
+                    username="analyst-test",
+                    hashed_password=hash_password("password-segura-456"),
+                    role="ANALYST",
+                    is_active=True,
+                ),
+            ]
         )
         db.commit()
 
@@ -125,9 +125,3 @@ def test_analista_no_puede_crear_usuarios(auth_client):
     )
 
     assert response.status_code == 403
-
-
-def test_usuario_inactivo_no_puede_usar_token(auth_client):
-    headers = login(auth_client, "analyst-test", "password-segura-456")
-    with auth_client.app.state  as _:
-        pass
