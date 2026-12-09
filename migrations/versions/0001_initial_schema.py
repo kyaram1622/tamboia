@@ -56,15 +56,7 @@ def downgrade() -> None:
     bind = op.get_bind()
     existing_tables = set(inspect(bind).get_table_names())
 
-    # Esta revisión puede adoptarse sobre bases existentes. Por seguridad,
-    # el downgrade no elimina tablas que podrían contener datos previos.
-    if "api_users" in existing_tables:
-        op.drop_index("ix_api_users_username", table_name="api_users")
-        op.drop_index("ix_api_users_id", table_name="api_users")
-        op.drop_table("api_users")
-
-    if "sale_records" in existing_tables:
-        op.drop_index("ix_sale_records_tienda", table_name="sale_records")
-        op.drop_index("ix_sale_records_producto", table_name="sale_records")
-        op.drop_index("ix_sale_records_id", table_name="sale_records")
-        op.drop_table("sale_records")
+    # Revisión inicial de adopción: no se eliminan tablas en downgrade porque
+    # podrían existir antes de registrar Alembic y contener datos del usuario.
+    # Las eliminaciones de esquema deben realizarse mediante revisiones
+    # específicas y revisadas, nunca desde esta revisión base.
