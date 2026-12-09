@@ -72,6 +72,10 @@ A continuación se muestran algunas pantallas de los módulos desarrollados:
 
 ```text
 tamboia/
+├── .github/workflows/        # Automatización de pruebas con GitHub Actions
+│   └── tests.yml
+├── tests/                    # Pruebas automatizadas
+│   └── test_pipeline.py
 ├── assets/                   # Capturas de pantalla del sistema
 │   ├── resumen.png
 │   ├── entrenamiento.png
@@ -136,6 +140,25 @@ tamboia/
    ```text
    http://localhost:8501
    ```
+
+
+## Despliegue en Streamlit Community Cloud
+
+La interfaz está desarrollada con Streamlit, por lo que el despliegue recomendado es **Streamlit Community Cloud**.
+
+1. Sube los cambios a la rama `main` de GitHub.
+2. Ingresa a [Streamlit Community Cloud](https://share.streamlit.io/) e inicia sesión con GitHub.
+3. Selecciona **Create app** y el repositorio `kyaram1622/tamboia`.
+4. Elige la rama `main` y el archivo principal `app.py`.
+5. En **Advanced settings → Secrets**, agrega la clave de Gemini si deseas habilitar esa integración:
+
+   ```toml
+   GEMINI_API_KEY = "TU_CLAVE_DE_GEMINI"
+   ```
+
+6. Pulsa **Deploy** y espera a que Streamlit instale las dependencias de `requirements.txt`.
+
+La aplicación puede ejecutarse sin configurar Gemini; en ese caso, los módulos que no dependen de esa integración siguen disponibles. No publiques claves en el repositorio ni en capturas de pantalla.
 
 
 ## Acceso de demostración
