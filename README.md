@@ -209,11 +209,13 @@ El generador utiliza una semilla fija por defecto para facilitar la reproducibil
 
 ## Validación de los modelos
 
-La partición de entrenamiento y prueba se realiza por grupos de producto y tienda. De esta manera, los registros de una misma combinación no se reparten entre ambos conjuntos, lo que reduce el riesgo de que el modelo evalúe combinaciones que ya vio durante el entrenamiento. Los promedios móviles se calculan con registros anteriores y no incluyen la venta de la fila actual.
+La partición de entrenamiento y prueba se realiza mediante grupos de producto y tienda. Así, los registros de una misma combinación permanecen en un solo conjunto y la evaluación comprueba cómo responde el modelo ante combinaciones que no estuvieron en el entrenamiento. La proporción configurada es aproximadamente 80% para entrenamiento y 20% para prueba. Los promedios móviles se calculan con registros anteriores y no incluyen la venta del día que se está evaluando.
+
+La etiqueta `nivel_demanda` se construye a partir del total vendido por producto y tienda durante todo el periodo simulado. Los puntos de corte de demanda baja, media y alta se calculan con los cuantiles del conjunto completo antes de realizar la partición. Por ello, la evaluación debe entenderse como una demostración sobre categorías definidas para ese periodo, no como una medición independiente de la capacidad de anticipar ventas futuras. Para evaluar pronósticos futuros sería necesario definir las categorías y separar los datos respetando el orden del tiempo.
 
 ## Alcance y limitaciones
 
-Los resultados obtenidos dependen de los datos simulados y de las características definidas para generarlos. Por tanto, las métricas y predicciones sirven para demostrar el funcionamiento del proyecto, pero no deben interpretarse como resultados validados con ventas reales.
+Los resultados dependen de los datos simulados y de las reglas utilizadas para generarlos. Las métricas y predicciones permiten demostrar el funcionamiento del proyecto, pero no representan resultados validados con ventas reales ni garantizan el comportamiento de las tiendas Tambo+. La autenticación también es demostrativa y no debe utilizarse para proteger información real.
 
 ## Autora
 
