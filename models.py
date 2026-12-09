@@ -1,7 +1,7 @@
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedGroupKFold, train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
@@ -31,14 +31,34 @@ def obtener_variables_predictoras(df: pd.DataFrame):
 
 
 def dividir_datos(df: pd.DataFrame, test_size: float = 0.2, random_state: int = 42):
-    
+    """
+    Divide los datos evitando que registros de una misma combinación
+    producto-tienda aparezcan tanto en entrenamiento como en prueba.
+
+    Se conserva una partición estratificada aleatoria como alternativa
+    para dataframes antiguos que no incluyan la columna de agrupación.
+    """
     X_cols = obtener_variables_predictoras(df)
     X = df[X_cols]
     y = df["nivel_demanda"]
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=test_size, random_state=random_state, stratify=y
-    )
+    if "grupo_producto_tienda" in df.columns:
+        n_splits = max(2, round(1 / test_size))
+        splitter = StratifiedGroupKFold(
+            n_splits=n_splits,
+            shuffle=True,
+            random_state=random_state,
+        )
+        train_idx, test_idx = next(
+            splitter.split(X, y, groups=df["grupo_producto_tienda"])
+        )
+        X_train, X_test = X.iloc[train_idx], X.iloc[test_idx]
+        y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+    else:
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=test_size, random_state=random_state, stratify=y
+        )
+
     return X_train, X_test, y_train, y_test, X_cols
 
 
