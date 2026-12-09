@@ -6,6 +6,11 @@ env/
 # Variables de entorno (contiene API keys — NO subir)
 .env
 
+# Bases de datos locales
+*.db
+*.sqlite
+*.sqlite3
+
 # Python
 __pycache__/
 *.pyc
