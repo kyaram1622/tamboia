@@ -10,6 +10,8 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # El valor predeterminado inicial permite migrar filas existentes.
+    # Se conserva para que SQLite no necesite ALTER COLUMN (no soportado).
     op.add_column(
         "api_users",
         sa.Column(
@@ -19,7 +21,6 @@ def upgrade() -> None:
             server_default=sa.text("0"),
         ),
     )
-    op.alter_column("api_users", "token_version", server_default=None)
 
 
 def downgrade() -> None:
