@@ -1,9 +1,13 @@
 """Aplicación REST de Tambo+ IA."""
 
 from contextlib import asynccontextmanager
+import logging
 
-from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from api.database import SessionLocal, get_db
@@ -31,6 +35,9 @@ from api.security import (
 from services.recommendation_service import generar_recomendaciones_desde_registros
 
 
+logger = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Prepara la cuenta administradora inicial.
@@ -48,6 +55,50 @@ app = FastAPI(
     version="1.2.0",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def manejar_datos_invalidos(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    """Devuelve errores de validación claros sin incluir los valores enviados."""
+    errores = [
+        {
+            "campo": ".".join(str(parte) for parte in item["loc"] if parte != "body"),
+            "mensaje": item["msg"],
+            "tipo": item["type"],
+        }
+        for item in error.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "detail": "Los datos enviados no cumplen con el formato requerido.",
+            "errors": errores,
+        },
+    )
+
+
+@app.exception_handler(SQLAlchemyError)
+async def manejar_error_base_datos(
+    request: Request, error: SQLAlchemyError
+) -> JSONResponse:
+    """Registra el detalle técnico y devuelve un mensaje seguro al cliente."""
+    logger.exception("Error de base de datos en %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "No se pudo completar la operación en la base de datos."},
+    )
+
+
+@app.exception_handler(Exception)
+async def manejar_error_interno(request: Request, error: Exception) -> JSONResponse:
+    """Evita exponer trazas o detalles internos al consumidor de la API."""
+    logger.exception("Error inesperado en %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Ocurrió un error interno. Inténtalo más tarde."},
+    )
 
 
 @app.get("/health")
