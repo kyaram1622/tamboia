@@ -7,7 +7,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from api.database import Base, get_db
+from api.db_models import ApiUser
 from api.main import app
+from api.security import get_current_user
 
 
 @pytest.fixture
@@ -17,11 +19,7 @@ def client():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    TestingSessionLocal = sessionmaker(
-        bind=engine,
-        autoflush=False,
-        autocommit=False,
-    )
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     Base.metadata.create_all(bind=engine)
 
     def override_get_db():
@@ -32,6 +30,12 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: ApiUser(
+        username="test-analyst",
+        hashed_password="not-used",
+        role="ANALYST",
+        is_active=True,
+    )
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

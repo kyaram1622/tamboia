@@ -63,11 +63,13 @@ El proyecto incorpora una API REST desarrollada con FastAPI, separada de la inte
 
 | Método | Endpoint | Función |
 |---|---|---|
-| GET | `/health` | Comprueba el estado del servicio |
-| POST | `/api/v1/recommendations` | Genera recomendaciones a partir de registros enviados |
-| POST | `/api/v1/records` | Valida y almacena un registro de ventas |
-| GET | `/api/v1/records` | Consulta registros almacenados con paginación |
-| GET | `/api/v1/recommendations/stored` | Genera recomendaciones usando los registros guardados |
+| GET | `/health` | Comprueba el estado del servicio (público) |
+| POST | `/api/v1/auth/login` | Valida credenciales y devuelve un JWT |
+| POST | `/api/v1/users` | Crea cuentas de API (solo ADMIN) |
+| POST | `/api/v1/recommendations` | Genera recomendaciones (ADMIN o ANALYST) |
+| POST | `/api/v1/records` | Almacena un registro (ADMIN o ANALYST) |
+| GET | `/api/v1/records` | Consulta registros paginados (ADMIN o ANALYST) |
+| GET | `/api/v1/recommendations/stored` | Genera recomendaciones guardadas (ADMIN o ANALYST) |
 
 La API utiliza SQLite por defecto y crea las tablas al iniciar. La conexión se puede configurar mediante la variable `DATABASE_URL`; para PostgreSQL se admite una URL SQLAlchemy con el controlador psycopg.
 
@@ -79,7 +81,27 @@ uvicorn api.main:app --reload
 
 La documentación interactiva queda disponible en `http://127.0.0.1:8000/docs`.
 
-La persistencia está disponible en el backend. La autenticación y la autorización de los endpoints todavía están pendientes; no se debe exponer esta API públicamente con datos sensibles hasta incorporar esos controles.
+### Configurar la autenticación
+
+1. Copia `.env.example` a un archivo local llamado `.env`.
+2. Define `JWT_SECRET_KEY` con un secreto aleatorio de al menos 32 caracteres.
+3. Configura `API_ADMIN_USERNAME` y `API_ADMIN_PASSWORD` para crear el administrador inicial. La contraseña debe tener al menos 12 caracteres.
+4. Inicia la API. El administrador se crea automáticamente si no existe.
+5. Inicia sesión en `POST /api/v1/auth/login` con JSON y copia el `access_token`.
+6. En Swagger, pulsa **Authorize** y pega el token como `Bearer <token>`.
+
+Ejemplo de inicio de sesión:
+
+```json
+{
+  "username": "admin_api",
+  "password": "tu_clave_segura"
+}
+```
+
+El administrador puede crear cuentas con `POST /api/v1/users`. Los roles disponibles son `ADMIN` y `ANALYST`. Las contraseñas se almacenan con hash Argon2 y los tokens JWT vencen en 30 minutos. La cuenta de demostración de Streamlit sigue separada de las cuentas de la API.
+
+No reutilices contraseñas personales ni publiques el archivo `.env`. Para un despliegue público, configura secretos propios en el proveedor y utiliza PostgreSQL administrado con almacenamiento persistente.
 
 ## Tecnologías
 
@@ -104,12 +126,14 @@ tamboia/
 ├── assets/                    # Capturas y recursos visuales
 ├── api/                       # API REST, esquemas y persistencia
 │   ├── database.py             # Conexión y sesiones SQLAlchemy
-│   ├── db_models.py            # Modelo relacional de ventas
+│   ├── db_models.py            # Modelos de ventas y usuarios
 │   ├── main.py                 # Rutas FastAPI
-│   └── persistence_service.py  # Operaciones de base de datos
+│   ├── persistence_service.py  # Operaciones de base de datos
+│   └── security.py             # JWT, Argon2 y control por roles
 ├── services/                   # Servicios reutilizables
 ├── tests/                      # Pruebas automatizadas
 │   ├── test_api.py
+│   ├── test_api_auth.py
 │   ├── test_api_persistence.py
 │   ├── test_pipeline.py
 │   └── test_recommendations.py
@@ -220,8 +244,9 @@ La etiqueta de nivel de demanda se obtiene a partir del total vendido por produc
 - No se utilizan datos reales de Tambo+ ni existe conexión con sus sistemas internos.
 - Las métricas dependen de las reglas y distribuciones del generador de datos.
 - La autenticación es demostrativa y no debe utilizarse para proteger información real.
-- La API ya dispone de persistencia local, pero todavía no incorpora autenticación ni autorización.
+- La API incluye autenticación JWT y roles básicos, pero todavía requiere medidas adicionales antes de un despliegue de producción, como HTTPS, límites de solicitudes, rotación de secretos, recuperación de contraseña y auditoría.
 - SQLite es la configuración local predeterminada; para un despliegue con varios usuarios se debe configurar una base de datos PostgreSQL administrada y persistente.
+- La autenticación de Streamlit sigue siendo una demostración independiente; no debe confundirse con la autenticación del backend.
 - Las recomendaciones son orientativas y no garantizan resultados comerciales.
 
 ## Autora

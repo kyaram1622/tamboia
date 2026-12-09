@@ -1,19 +1,32 @@
+import pytest
 from fastapi.testclient import TestClient
 
+from api.db_models import ApiUser
 from api.main import app
+from api.security import get_current_user
 
 
-client = TestClient(app)
+@pytest.fixture
+def client():
+    app.dependency_overrides[get_current_user] = lambda: ApiUser(
+        username="test-analyst",
+        hashed_password="not-used",
+        role="ANALYST",
+        is_active=True,
+    )
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
 
 
-def test_health_check_informa_servicio_disponible():
+def test_health_check_informa_servicio_disponible(client):
     response = client.get("/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "service": "tamboia-api"}
 
 
-def test_recommendations_rechaza_registros_sin_campos_requeridos():
+def test_recommendations_rechaza_registros_sin_campos_requeridos(client):
     response = client.post(
         "/api/v1/recommendations",
         json={"records": [{"producto": "Producto A"}]},
@@ -23,7 +36,7 @@ def test_recommendations_rechaza_registros_sin_campos_requeridos():
     assert "Faltan campos requeridos" in response.json()["detail"]
 
 
-def test_recommendations_devuelve_resultado_para_datos_validos():
+def test_recommendations_devuelve_resultado_para_datos_validos(client):
     records = [
         {
             "producto": "Producto A",
@@ -72,7 +85,7 @@ def test_recommendations_devuelve_resultado_para_datos_validos():
     )
 
 
-def test_recommendations_rechaza_lista_vacia():
+def test_recommendations_rechaza_lista_vacia(client):
     response = client.post(
         "/api/v1/recommendations",
         json={"records": []},
