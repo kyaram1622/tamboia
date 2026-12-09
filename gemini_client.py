@@ -1,33 +1,54 @@
 import os
+
 import requests
+import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+
 GEMINI_MODEL = "gemini-2.0-flash"
 _URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
 
+def _obtener_api_key() -> str:
+    """Lee la clave desde Streamlit Secrets o, como alternativa, desde el entorno."""
+    try:
+        clave_secrets = st.secrets.get("GEMINI_API_KEY", "")
+    except Exception:
+        clave_secrets = ""
+
+    return str(clave_secrets or os.getenv("GEMINI_API_KEY", "")).strip()
+
+
 def gemini_disponible() -> bool:
-    return bool(GEMINI_API_KEY)
+    return bool(_obtener_api_key())
 
 
 def _llamar_gemini(prompt: str) -> str:
+    api_key = _obtener_api_key()
+    if not api_key:
+        return "Gemini no está configurado. Agrega GEMINI_API_KEY en Streamlit Secrets o en el archivo .env."
+
     try:
         r = requests.post(
             _URL,
-            params={"key": GEMINI_API_KEY},
+            headers={"x-goog-api-key": api_key},
             json={"contents": [{"parts": [{"text": prompt}]}]},
             timeout=15,
         )
         if r.status_code == 429:
-            return "⚠️ Límite diario de Gemini alcanzado. Vuelve a intentarlo mañana o usa otra API Key."
+            return "⚠️ Se alcanzó el límite de solicitudes de Gemini. Inténtalo más tarde."
         r.raise_for_status()
         return r.json()["candidates"][0]["content"]["parts"][0]["text"]
     except requests.exceptions.Timeout:
         return "⚠️ Gemini no respondió a tiempo. Intenta de nuevo."
-    except Exception as e:
-        return f"⚠️ Error al consultar Gemini: {e}"
+    except requests.exceptions.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else "desconocido"
+        return f"⚠️ No se pudo completar la consulta a Gemini (HTTP {status}). Revisa la configuración de la API Key."
+    except (KeyError, IndexError, TypeError, ValueError):
+        return "⚠️ Gemini devolvió una respuesta con un formato inesperado."
+    except requests.exceptions.RequestException:
+        return "⚠️ No se pudo establecer conexión con Gemini. Intenta de nuevo."
 
 
 def generar_recomendacion_gemini(prediccion: str, producto_info: dict, probabilidades: dict | None = None) -> str:
