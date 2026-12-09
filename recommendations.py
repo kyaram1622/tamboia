@@ -1,5 +1,7 @@
 """Generacion de recomendaciones a partir de ventas y niveles de demanda."""
 
+import unicodedata
+
 import pandas as pd
 
 
@@ -27,6 +29,15 @@ def _top_productos(df_legible: pd.DataFrame, nivel: str, n: int = 3) -> list:
     resumen = ventas.merge(niveles, on="producto", how="inner")
     resumen = resumen[resumen["nivel_demanda"] == nivel]
     return resumen.sort_values("total_vendido", ascending=False)["producto"].head(n).tolist()
+
+
+def _normalizar_promocion(valor) -> str:
+    """Normaliza texto para comparar promociones sin depender de tildes o mayusculas."""
+    texto = str(valor).strip().casefold()
+    return "".join(
+        caracter for caracter in unicodedata.normalize("NFKD", texto)
+        if not unicodedata.combining(caracter)
+    )
 
 
 def generar_recomendaciones(df_legible: pd.DataFrame) -> list:
@@ -83,9 +94,10 @@ def generar_recomendaciones(df_legible: pd.DataFrame) -> list:
         })
 
     if "promocion" in base.columns:
-        promo = base["promocion"].fillna("Sin promocion").astype(str).str.strip()
-        ventas_con_promo = base.loc[promo.ne("Sin promocion"), "cantidad_vendida"].mean()
-        ventas_sin_promo = base.loc[promo.eq("Sin promocion"), "cantidad_vendida"].mean()
+        promo = base["promocion"].fillna("Sin promocion").map(_normalizar_promocion)
+        sin_promocion = promo.isin({"", "sin promocion", "ninguna", "nan", "none"})
+        ventas_con_promo = base.loc[~sin_promocion, "cantidad_vendida"].mean()
+        ventas_sin_promo = base.loc[sin_promocion, "cantidad_vendida"].mean()
         if pd.notna(ventas_con_promo) and pd.notna(ventas_sin_promo) and ventas_sin_promo > 0:
             incremento = (ventas_con_promo / ventas_sin_promo) - 1
             if incremento > 0.1:
@@ -94,10 +106,10 @@ def generar_recomendaciones(df_legible: pd.DataFrame) -> list:
                     "icono": "📣",
                     "titulo": "Ampliar promociones",
                     "texto": (
-                        f"Las ventas con promocion activa son en promedio "
-                        f"{incremento:.0%} mas altas que sin promocion. Se recomienda "
-                        "ampliar las promociones a los productos de **demanda media** "
-                        "para impulsar su rotacion."
+                        f"En los registros analizados, las ventas por transaccion con "
+                        f"promocion son en promedio {incremento:.0%} mas altas que sin "
+                        "promocion. Esta asociacion justifica evaluar promociones puntuales "
+                        "en productos de **demanda media** para impulsar su rotacion."
                     ),
                 })
 

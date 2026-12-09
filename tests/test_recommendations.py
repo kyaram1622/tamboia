@@ -49,3 +49,27 @@ def test_recomendaciones_con_datos_validos_conserva_niveles_de_demanda():
     assert "Incrementar stock prioritario" in titulos
     assert "Reducir pedido / liquidar stock" in titulos
     assert "Monitorear productos de demanda media" in titulos
+
+
+def test_recomendaciones_reconocen_sin_promocion_con_tildes_y_mayusculas():
+    df = pd.DataFrame(
+        {
+            "producto": ["Producto A"] * 4,
+            "tienda": ["Tienda 1"] * 4,
+            "total_vendido": [100] * 4,
+            "nivel_demanda": ["Alta"] * 4,
+            "cantidad_vendida": [20, 20, 10, 10],
+            "promocion": ["2x1", "Descuento", "SIN PROMOCION", "Sin promoción"],
+        }
+    )
+
+    recomendaciones = generar_recomendaciones(df)
+    recomendacion_promo = next(
+        (r for r in recomendaciones if r["titulo"] == "Ampliar promociones"),
+        None,
+    )
+
+    assert recomendacion_promo is not None
+    assert "100%" in recomendacion_promo["texto"]
+    assert "asociacion" in recomendacion_promo["texto"]
+
