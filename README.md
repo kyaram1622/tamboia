@@ -71,9 +71,15 @@ El proyecto incorpora una API REST desarrollada con FastAPI, separada de la inte
 | GET | `/api/v1/records` | Consulta registros paginados (ADMIN o ANALYST) |
 | GET | `/api/v1/recommendations/stored` | Genera recomendaciones guardadas (ADMIN o ANALYST) |
 
-La API utiliza SQLite por defecto y crea las tablas al iniciar. La conexión se puede configurar mediante la variable `DATABASE_URL`; para PostgreSQL se admite una URL SQLAlchemy con el controlador psycopg.
+La API utiliza SQLAlchemy para la persistencia y Alembic para gestionar los cambios del esquema. SQLite es la base predeterminada para desarrollo; mediante `DATABASE_URL` también se puede configurar PostgreSQL con el controlador psycopg. Las tablas se crean y actualizan mediante migraciones, no automáticamente al iniciar el servidor.
 
-Para iniciar la API localmente:
+Antes de iniciar la API por primera vez, aplica el esquema de base de datos:
+
+```bash
+alembic upgrade head
+```
+
+Después, inicia la API localmente:
 
 ```bash
 uvicorn api.main:app --reload
@@ -113,6 +119,7 @@ No reutilices contraseñas personales ni publiques el archivo `.env`. Para un de
 | Pandas y NumPy | Manipulación y preparación de datos |
 | Plotly y Matplotlib | Visualización de resultados |
 | python-dotenv | Configuración de variables de entorno |
+| Alembic | Migraciones versionadas de base de datos |
 | GitHub Actions | Ejecución automatizada de pruebas |
 | Gemini API (opcional) | Funcionalidades complementarias de IA generativa |
 
@@ -124,6 +131,8 @@ tamboia/
 │   └── workflows/
 │       └── tests.yml          # Integración continua
 ├── assets/                    # Capturas y recursos visuales
+├── migrations/                # Historial de migraciones Alembic
+├── alembic.ini                # Configuración de migraciones
 ├── api/                       # API REST, esquemas y persistencia
 │   ├── database.py             # Conexión y sesiones SQLAlchemy
 │   ├── db_models.py            # Modelos de ventas y usuarios
@@ -245,7 +254,7 @@ La etiqueta de nivel de demanda se obtiene a partir del total vendido por produc
 - Las métricas dependen de las reglas y distribuciones del generador de datos.
 - La autenticación es demostrativa y no debe utilizarse para proteger información real.
 - La API incluye autenticación JWT y roles básicos, pero todavía requiere medidas adicionales antes de un despliegue de producción, como HTTPS, límites de solicitudes, rotación de secretos, recuperación de contraseña y auditoría.
-- SQLite es la configuración local predeterminada; para un despliegue con varios usuarios se debe configurar una base de datos PostgreSQL administrada y persistente.
+- SQLite es la configuración local predeterminada; para un despliegue con varios usuarios se debe configurar una base de datos PostgreSQL administrada y persistente. Los cambios del esquema se gestionan con Alembic.
 - La autenticación de Streamlit sigue siendo una demostración independiente; no debe confundirse con la autenticación del backend.
 - Las recomendaciones son orientativas y no garantizan resultados comerciales.
 
