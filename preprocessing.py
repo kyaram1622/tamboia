@@ -70,14 +70,38 @@ def fase3_nuevas_variables(df: pd.DataFrame) -> dict:
     df["es_fin_de_semana"] = df["dia_semana"].isin(["Sabado", "Domingo"]).astype(int)
     df["es_campana_comercial"] = df["temporada"].isin(["Navidad", "Fiestas Patrias"]).astype(int)
 
-    df = df.sort_values("fecha_venta")
-    df["promedio_ventas_7d"] = (
-        df.groupby(["producto", "tienda"])["cantidad_vendida"]
-        .transform(lambda s: s.rolling(window=7, min_periods=1).mean())
+    # Se agregan las ventas por día para calcular ventanas temporales reales.
+    # closed="left" excluye las ventas del día que se está evaluando.
+    ventas_diarias = (
+        df.groupby(["producto", "tienda", "fecha_venta"], as_index=False)["cantidad_vendida"]
+        .sum()
+        .sort_values("fecha_venta")
     )
-    df["promedio_ventas_30d"] = (
-        df.groupby(["producto", "tienda"])["cantidad_vendida"]
-        .transform(lambda s: s.rolling(window=30, min_periods=1).mean())
+
+    promedios = []
+    for (producto, tienda), grupo in ventas_diarias.groupby(["producto", "tienda"]):
+        grupo = grupo.sort_values("fecha_venta").set_index("fecha_venta")
+        serie = grupo["cantidad_vendida"]
+        calculado = pd.DataFrame(
+            {
+                "promedio_ventas_7d": serie.rolling("7D", closed="left", min_periods=1).mean(),
+                "promedio_ventas_30d": serie.rolling("30D", closed="left", min_periods=1).mean(),
+            },
+            index=grupo.index,
+        ).reset_index()
+        calculado["producto"] = producto
+        calculado["tienda"] = tienda
+        promedios.append(calculado)
+
+    promedios_df = pd.concat(promedios, ignore_index=True)
+    df = df.merge(
+        promedios_df,
+        on=["producto", "tienda", "fecha_venta"],
+        how="left",
+        validate="many_to_one",
+    )
+    df[["promedio_ventas_7d", "promedio_ventas_30d"]] = (
+        df[["promedio_ventas_7d", "promedio_ventas_30d"]].fillna(0)
     )
 
     log = {
@@ -158,6 +182,12 @@ def fase6_nivel_demanda(df: pd.DataFrame) -> dict:
         ventas_por_producto[["producto", "categoria", "tienda", "total_vendido", "nivel_demanda"]],
         on=["producto", "categoria", "tienda"],
         how="left",
+    )
+
+    # Identificador auxiliar para separar grupos completos en entrenamiento/prueba.
+    # No se utiliza como variable predictora.
+    df["grupo_producto_tienda"] = (
+        df["producto"].astype(str) + "||" + df["tienda"].astype(str)
     )
 
     distribucion = df["nivel_demanda"].value_counts().to_dict()
