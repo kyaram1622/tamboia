@@ -37,7 +37,9 @@ def test_autenticacion_correcta_limpia_intentos_previos():
 
 def test_intentos_expiran_despues_de_la_ventana(monkeypatch):
     limiter = LoginAttemptLimiter(max_attempts=1, window_seconds=60)
+    clock = {"now": 100.0}
+    monkeypatch.setattr("api.login_rate_limit.monotonic", lambda: clock["now"])
     limiter.record_failure("192.0.2.10")
 
-    monkeypatch.setattr("api.login_rate_limit.monotonic", lambda: 1000.0)
+    clock["now"] = 161.0
     limiter.check("192.0.2.10")
