@@ -184,13 +184,53 @@ def importancia_variables(modelo, columnas, top_n=10):
 
 def predecir_nuevo_producto(modelo, X_cols, datos_dict: dict):
     """
-    Realiza una prediccion para un producto nuevo a partir de un
-    diccionario de caracteristicas (Modulo de clasificacion y prediccion).
-    Las columnas no especificadas se completan con 0.
+    Valida y ordena las caracteristicas de un producto antes de predecir.
+    Las variables base son obligatorias; las dummies no seleccionadas valen 0.
     """
+    if not isinstance(datos_dict, dict):
+        raise TypeError("datos_dict debe ser un diccionario de características.")
+    if not X_cols:
+        raise ValueError("X_cols no puede estar vacío.")
+    if len(X_cols) != len(set(X_cols)):
+        raise ValueError("X_cols contiene nombres de columnas duplicados.")
+
+    columnas_modelo = getattr(modelo, "feature_names_in_", None)
+    if columnas_modelo is not None and list(columnas_modelo) != list(X_cols):
+        raise ValueError(
+            "Las columnas recibidas no coinciden con las utilizadas para entrenar el modelo."
+        )
+
+    columnas_requeridas = [
+        col for col in X_cols
+        if col in VARIABLES_MODELO_BASE
+    ]
+    faltantes = [col for col in columnas_requeridas if col not in datos_dict]
+    if faltantes:
+        raise ValueError(
+            "Faltan variables obligatorias para la predicción: "
+            + ", ".join(faltantes)
+        )
+
+    desconocidas = [col for col in datos_dict if col not in X_cols]
+    if desconocidas:
+        raise ValueError(
+            "Se recibieron variables que el modelo no reconoce: "
+            + ", ".join(desconocidas)
+        )
+
     fila = {col: 0 for col in X_cols}
-    fila.update({k: v for k, v in datos_dict.items() if k in fila})
-    X_nuevo = pd.DataFrame([fila])[X_cols]
+    fila.update(datos_dict)
+    X_nuevo = pd.DataFrame([fila], columns=X_cols)
+
+    try:
+        X_nuevo = X_nuevo.apply(pd.to_numeric, errors="raise")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Todas las características de la predicción deben ser numéricas.") from exc
+
+    valores = X_nuevo.to_numpy(dtype=float)
+    if not np.isfinite(valores).all():
+        raise ValueError("Las características no pueden contener valores nulos o infinitos.")
+
     prediccion = modelo.predict(X_nuevo)[0]
     probabilidades = None
     if hasattr(modelo, "predict_proba"):
