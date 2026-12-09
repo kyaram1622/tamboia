@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from api.database import SessionLocal, get_db
 from api.db_models import ApiUser
+from api.login_rate_limit import login_attempt_limiter
 from api.persistence_service import crear_registro, listar_registros
 from api.schemas import (
     ApiUserCreate,
@@ -108,18 +109,27 @@ def health_check():
 
 
 @app.post("/api/v1/auth/login", response_model=TokenResponse)
-def login(payload: LoginRequest, db: Session = Depends(get_db)):
+def login(
+    payload: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
     """Autentica una cuenta y devuelve un JWT de corta duración."""
+    client_ip = request.client.host if request.client else "unknown"
+    login_attempt_limiter.check(client_ip)
+
     user = db.scalar(select(ApiUser).where(ApiUser.username == payload.username))
     if user is None or not user.is_active or not verify_password(
         payload.password, user.hashed_password
     ):
+        login_attempt_limiter.record_failure(client_ip)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Usuario o contraseña incorrectos.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    login_attempt_limiter.reset(client_ip)
     token = create_access_token(user.username, user.role)
     return {
         "access_token": token,

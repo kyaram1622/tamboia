@@ -253,7 +253,7 @@ La etiqueta de nivel de demanda se obtiene a partir del total vendido por produc
 - No se utilizan datos reales de Tambo+ ni existe conexión con sus sistemas internos.
 - Las métricas dependen de las reglas y distribuciones del generador de datos.
 - La autenticación es demostrativa y no debe utilizarse para proteger información real.
-- La API incluye autenticación JWT y roles básicos, pero todavía requiere medidas adicionales antes de un despliegue de producción, como HTTPS, límites de solicitudes, rotación de secretos, recuperación de contraseña y auditoría.
+- La API incluye autenticación JWT, roles básicos y un límite temporal de intentos fallidos de inicio de sesión. El limitador actual guarda su estado en memoria del proceso; para varias instancias debe sustituirse por un almacén compartido. Antes de producción también se requieren rotación de secretos, recuperación de contraseña y auditoría.
 - SQLite es la configuración local predeterminada; para un despliegue con varios usuarios se debe configurar una base de datos PostgreSQL administrada y persistente. Los cambios del esquema se gestionan con Alembic.
 - La autenticación de Streamlit sigue siendo una demostración independiente; no debe confundirse con la autenticación del backend.
 - Las recomendaciones son orientativas y no garantizan resultados comerciales.
