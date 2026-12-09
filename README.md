@@ -59,10 +59,17 @@ La demo utiliza información ficticia. La autenticación incluida también es de
 
 ## API backend
 
-El proyecto incluye una API REST inicial desarrollada con FastAPI, independiente de la interfaz Streamlit.
+El proyecto incorpora una API REST desarrollada con FastAPI, separada de la interfaz Streamlit y conectada a una base de datos mediante SQLAlchemy.
 
-- `GET /health`: comprueba que la API está activa.
-- `POST /api/v1/recommendations`: recibe registros de ventas en formato JSON y devuelve recomendaciones basadas en los campos requeridos.
+| Método | Endpoint | Función |
+|---|---|---|
+| GET | `/health` | Comprueba el estado del servicio |
+| POST | `/api/v1/recommendations` | Genera recomendaciones a partir de registros enviados |
+| POST | `/api/v1/records` | Valida y almacena un registro de ventas |
+| GET | `/api/v1/records` | Consulta registros almacenados con paginación |
+| GET | `/api/v1/recommendations/stored` | Genera recomendaciones usando los registros guardados |
+
+La API utiliza SQLite por defecto y crea las tablas al iniciar. La conexión se puede configurar mediante la variable `DATABASE_URL`; para PostgreSQL se admite una URL SQLAlchemy con el controlador psycopg.
 
 Para iniciar la API localmente:
 
@@ -72,7 +79,7 @@ uvicorn api.main:app --reload
 
 La documentación interactiva queda disponible en `http://127.0.0.1:8000/docs`.
 
-Esta API es una primera integración y no sustituye todavía la aplicación Streamlit ni incorpora persistencia de datos o autenticación.
+La persistencia está disponible en el backend. La autenticación y la autorización de los endpoints todavía están pendientes; no se debe exponer esta API públicamente con datos sensibles hasta incorporar esos controles.
 
 ## Tecnologías
 
@@ -95,7 +102,15 @@ tamboia/
 │   └── workflows/
 │       └── tests.yml          # Integración continua
 ├── assets/                    # Capturas y recursos visuales
-├── tests/                     # Pruebas automatizadas
+├── api/                       # API REST, esquemas y persistencia
+│   ├── database.py             # Conexión y sesiones SQLAlchemy
+│   ├── db_models.py            # Modelo relacional de ventas
+│   ├── main.py                 # Rutas FastAPI
+│   └── persistence_service.py  # Operaciones de base de datos
+├── services/                   # Servicios reutilizables
+├── tests/                      # Pruebas automatizadas
+│   ├── test_api.py
+│   ├── test_api_persistence.py
 │   ├── test_pipeline.py
 │   └── test_recommendations.py
 ├── app.py                     # Interfaz y flujo principal de Streamlit
@@ -110,7 +125,7 @@ tamboia/
 └── README.md
 ```
 
-La aplicación utiliza Streamlit como capa de presentación. Los procesos de generación de datos, preprocesamiento, modelado y recomendaciones están organizados en módulos Python independientes. La separación entre una API backend y la interfaz web no forma parte de la arquitectura actual.
+La aplicación Streamlit se mantiene como interfaz de demostración. FastAPI ofrece una capa backend independiente, mientras que SQLAlchemy gestiona la persistencia de registros. Los módulos de análisis y recomendaciones se reutilizan desde los servicios de la API.
 
 ## Ejecución local
 
@@ -205,7 +220,8 @@ La etiqueta de nivel de demanda se obtiene a partir del total vendido por produc
 - No se utilizan datos reales de Tambo+ ni existe conexión con sus sistemas internos.
 - Las métricas dependen de las reglas y distribuciones del generador de datos.
 - La autenticación es demostrativa y no debe utilizarse para proteger información real.
-- La aplicación actual está construida como una aplicación Streamlit; todavía no expone una API REST independiente.
+- La API ya dispone de persistencia local, pero todavía no incorpora autenticación ni autorización.
+- SQLite es la configuración local predeterminada; para un despliegue con varios usuarios se debe configurar una base de datos PostgreSQL administrada y persistente.
 - Las recomendaciones son orientativas y no garantizan resultados comerciales.
 
 ## Autora
