@@ -274,7 +274,7 @@ La API puede desplegarse como un servicio web independiente de Streamlit. El arc
 ### Preparación
 
 1. Crea una base de datos PostgreSQL administrada y persistente en el proveedor que elijas.
-2. Copia su URL de conexión interna o externa según las instrucciones del proveedor y configúrala como `DATABASE_URL` en el servicio. Debe ser compatible con SQLAlchemy y usar el controlador `postgresql+psycopg://`.
+2. Copia la URL de conexión de PostgreSQL y configúrala como `DATABASE_URL` en el servicio. La API adapta automáticamente las direcciones `postgresql://` o `postgres://` al controlador Psycopg 3 instalado.
 3. En Render, crea un Blueprint desde este repositorio y revisa los recursos y variables que propone `render.yaml`.
 4. Configura `DATABASE_URL` antes del primer despliegue. Render generará `JWT_SECRET_KEY` y `API_ADMIN_PASSWORD`; consulta sus valores privados desde el panel del servicio y guárdalos en un gestor seguro.
 5. Cuando el despliegue termine, comprueba `/health` y abre `/docs` para probar los endpoints.
