@@ -6,8 +6,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from api.database import Base, SessionLocal, engine, get_db
-from api import db_models  # Registra los modelos antes de crear las tablas.
+from api.database import SessionLocal, get_db
 from api.db_models import ApiUser
 from api.persistence_service import crear_registro, listar_registros
 from api.schemas import (
@@ -34,8 +33,10 @@ from services.recommendation_service import generar_recomendaciones_desde_regist
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Prepara las tablas y la cuenta administradora inicial."""
-    Base.metadata.create_all(bind=engine)
+    """Prepara la cuenta administradora inicial.
+
+    El esquema debe estar actualizado previamente con `alembic upgrade head`.
+    """
     with SessionLocal() as db:
         bootstrap_admin(db)
     yield

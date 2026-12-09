@@ -1,0 +1,15 @@
+# Migraciones de base de datos
+
+Las migraciones se gestionan con Alembic. La revisión inicial crea las tablas
+que falten y puede registrarse sobre una base local existente sin volver a
+crear las tablas de ventas y usuarios.
+
+Comandos desde la raíz del repositorio:
+
+- Aplicar migraciones: `alembic upgrade head`
+- Ver la revisión actual: `alembic current`
+- Consultar el historial: `alembic history`
+- Generar una nueva revisión: `alembic revision --autogenerate -m "descripcion"`
+
+Antes de aplicar cambios en una base con datos importantes, realiza una copia
+de seguridad y revisa el archivo de migración generado.
