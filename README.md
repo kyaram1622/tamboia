@@ -1,42 +1,91 @@
-# Sistema Inteligente Tambo+ — Clasificación de Productos más Vendidos
+# Sistema Inteligente Tambo+  
+### Clasificación de productos y apoyo a la reposición de stock
 
-Aplicación web desarrollada en **Python + Streamlit** que implementa el sistema
-inteligente descrito en el informe del proyecto formativo (LRPD II — Sistemas
-Inteligentes): clasificación de los productos más vendidos en las tiendas
-Tambo+ mediante **Machine Learning** (Random Forest, Árboles de Decisión y
-K-Means).
+Aplicación web desarrollada con **Python y Streamlit** para explorar datos de ventas, entrenar modelos de aprendizaje automático y clasificar productos según su nivel de demanda. El proyecto forma parte del LRPD final del curso de Sistemas Inteligentes.
 
-> **🎨 Versión 2 — interfaz rediseñada.** Se modernizó todo el diseño visual:
-> encabezados tipo "hero" con degradado, tarjetas KPI, navegación lateral
-> estilo "pills" con indicador de estado del pipeline, badges de colores para
-> Alta/Media/Baja demanda y un nuevo módulo de **recomendaciones de
-> reposición de stock** dentro de "4. Resultados y recomendaciones". La
-> lógica de Machine Learning (modelos, métricas, preprocesamiento) no cambió.
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Streamlit-App-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/Scikit--learn-Machine%20Learning-F7931E?logo=scikitlearn&logoColor=white" alt="Scikit-learn">
+  <img src="https://img.shields.io/badge/Pandas-Data%20Analysis-150458?logo=pandas&logoColor=white" alt="Pandas">
+  <img src="https://img.shields.io/badge/Plotly-Visualizations-3F4F75?logo=plotly&logoColor=white" alt="Plotly">
+</p>
 
-## 📁 Estructura del proyecto
+---
 
+## Descripción
+
+El sistema permite trabajar con un conjunto de datos de ventas, realizar su preprocesamiento y comparar distintos modelos de Machine Learning. También incluye una sección para clasificar nuevos productos y otra para generar recomendaciones relacionadas con la reposición de stock.
+
+La aplicación utiliza un **dataset simulado**. No representa ventas reales de las tiendas Tambo+, ya que no se contó con acceso a esa información.
+
+## Funcionalidades
+
+- **Resumen del proyecto:** vista general de la aplicación y sus indicadores.
+- **Adquisición de datos:** generación y exploración de datos simulados de ventas.
+- **Preprocesamiento:** ejecución de seis fases de limpieza y transformación.
+- **Entrenamiento:** ejecución de Random Forest, Árbol de Decisión y K-Means.
+- **Evaluación:** consulta de métricas como Accuracy, Precision, Recall y F1-Score, además de matrices de confusión y gráficos comparativos.
+- **Clasificación:** predicción del nivel de demanda de un producto (Alta, Media o Baja).
+- **Segmentación:** agrupación de productos con comportamientos de venta similares mediante K-Means y visualización PCA en 2D.
+- **Retroalimentación:** simulación de nuevos datos y reentrenamiento de los modelos.
+- **Recomendaciones:** apoyo para identificar necesidades de reposición de stock.
+
+## Tecnologías utilizadas
+
+| Tecnología | Uso |
+|---|---|
+| Python | Lenguaje principal |
+| Streamlit | Interfaz web |
+| Scikit-learn | Modelos de Machine Learning y métricas |
+| Pandas y NumPy | Manipulación y procesamiento de datos |
+| Plotly | Gráficos y visualizaciones |
+| Matplotlib | Visualizaciones |
+| Requests | Solicitudes HTTP |
+| python-dotenv | Gestión de variables de entorno |
+
+## Estructura del proyecto
+
+```text
+tamboia/
+├── app.py                # Aplicación principal de Streamlit
+├── auth.py               # Módulo de autenticación
+├── data_generator.py     # Generación del conjunto de datos simulado
+├── preprocessing.py      # Limpieza y transformación de datos
+├── models.py             # Entrenamiento y evaluación de modelos
+├── recommendations.py    # Recomendaciones de reposición
+├── gemini_client.py      # Cliente para integración con Gemini
+├── logo-tambo.png        # Recurso gráfico
+├── requirements.txt      # Dependencias del proyecto
+└── README.md             # Documentación
 ```
-tambo_ia/
-├── app.py              # Aplicación web (Streamlit) - interfaz principal (rediseñada)
-├── data_generator.py   # Módulo de adquisición de datos (dataset simulado)
-├── preprocessing.py    # Módulo de preprocesamiento (6 fases)
-├── recommendations.py  # Módulo de recomendaciones de reposición de stock (NUEVO)
-├── models.py            # Módulo de aprendizaje automático y evaluación
-├── requirements.txt     # Dependencias del proyecto
-└── README.md             # Este archivo
-```
 
-## ⚙️ Instalación
+## Requisitos previos
 
-1. Asegúrate de tener **Python 3.9 o superior** instalado.
-2. (Recomendado) Crea un entorno virtual:
+- Python 3.9 o superior.
+- Git (opcional, para clonar el repositorio).
+
+## Instalación y ejecución
+
+1. Clona el repositorio:
 
    ```bash
-   python -m venv venv
-   # Windows:
-   venv\Scripts\activate
-   # Mac/Linux:
-   source venv/bin/activate
+   git clone https://github.com/kyaram1622/tamboia.git
+   cd tamboia
+   ```
+
+2. Crea y activa un entorno virtual:
+
+   **Windows (PowerShell):**
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+   **macOS / Linux:**
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
    ```
 
 3. Instala las dependencias:
@@ -45,59 +94,44 @@ tambo_ia/
    pip install -r requirements.txt
    ```
 
-## ▶️ Ejecución
+4. Inicia la aplicación:
 
-Desde la carpeta del proyecto, ejecuta:
+   ```bash
+   streamlit run app.py
+   ```
 
-```bash
-streamlit run app.py
-```
+5. Abre en el navegador la dirección local que muestra Streamlit, normalmente:
 
-Esto abrirá automáticamente la aplicación en tu navegador en
-`http://localhost:8501`. Si no se abre solo, copia esa dirección en tu navegador.
+   ```text
+   http://localhost:8501
+   ```
 
-## 🧭 Cómo usar la aplicación
+## Flujo de uso
 
-La barra lateral izquierda contiene los módulos del sistema, en el mismo
-orden en que se describen en el Capítulo III del informe:
+1. Revisa el resumen del proyecto.
+2. Genera o consulta el dataset simulado.
+3. Ejecuta el preprocesamiento.
+4. Entra al módulo de entrenamiento y presiona **Entrenar modelos**.
+5. Consulta los resultados y las métricas de evaluación.
+6. Prueba la clasificación de un nuevo producto.
+7. Explora la segmentación y las recomendaciones de reposición.
 
-1. **🏠 Resumen del proyecto** — vista general y métricas generales.
-2. **📥 Adquisición de datos** — explora el dataset simulado de ventas.
-3. **🧹 Preprocesamiento** — revisa las 6 fases de limpieza y transformación.
-4. **🤖 Entrenamiento de modelos** — presiona el botón **"Entrenar modelos"**
-   para ejecutar Random Forest, Árbol de Decisión y K-Means.
-5. **📊 Resultados y evaluación** — métricas (Accuracy, Precision, Recall,
-   F1-Score), matrices de confusión y gráficos comparativos.
-6. **🔮 Clasificar nuevo producto** — formulario interactivo para predecir
-   el nivel de demanda (Alta/Media/Baja) de un producto a partir de sus
-   características.
-7. **🧩 Segmentación (K-Means)** — visualización de los clústeres de
-   productos con comportamientos de venta similares (proyección PCA en 2D).
-8. **🔁 Retroalimentación** — simula la llegada de nuevos datos de ventas y
-   reentrena el sistema automáticamente.
+> **Importante:** entrena los modelos antes de utilizar los módulos de resultados, clasificación, segmentación y retroalimentación.
 
-> ⚠️ Debes presionar **"Entrenar modelos"** en el paso 4 antes de poder usar
-> los módulos 5, 6, 7 y 8.
+## Consideraciones sobre los datos
 
-## 📌 Notas importantes
+El conjunto de datos es simulado porque no se dispuso de registros reales de ventas de Tambo+. Su generador utiliza variables como producto, categoría, tienda, fecha, día de la semana, temporada, horario, promoción y cantidad vendida.
 
-- El dataset es **simulado**, ya que Tambo es una empresa privada y no se
-  tuvo acceso a información real de ventas (limitación declarada en el
-  Capítulo I del informe). El generador (`data_generator.py`) crea un
-  conjunto de datos coherente con patrones realistas de consumo (temporada,
-  día de la semana, horario, promociones, popularidad por producto).
-- Cada vez que presionas **"🔄 Regenerar dataset simulado"** en la barra
-  lateral, se crea un nuevo conjunto de datos aleatorio (debes volver a
-  entrenar los modelos).
-- Para usar datos reales de ventas, reemplaza la función `generar_dataset()`
-  en `data_generator.py` por la carga de tu propio archivo CSV con las
-  mismas columnas (`producto`, `categoria`, `tienda`, `fecha_venta`,
-  `dia_semana`, `temporada`, `hora_compra`, `promocion`, `cantidad_vendida`).
+Cada vez que se regenera el dataset, los datos pueden cambiar. Por ello, es necesario volver a entrenar los modelos antes de consultar los resultados.
 
-## 🛠️ Tecnologías utilizadas
+## Alcance y limitaciones
 
-- **Python 3** — lenguaje principal
-- **Streamlit** — interfaz web interactiva
-- **Scikit-learn** — Random Forest, Árbol de Decisión, K-Means, métricas
-- **Pandas / NumPy** — manipulación y procesamiento de datos
-- **Plotly** — visualizaciones interactivas
+Los resultados obtenidos dependen de los datos simulados y de las características definidas para generarlos. Por tanto, las métricas y predicciones sirven para demostrar el funcionamiento del proyecto, pero no deben interpretarse como resultados validados con ventas reales.
+
+## Autora
+
+**Kyara**  
+GitHub: [@kyaram1622](https://github.com/kyaram1622)
+
+---
+
