@@ -44,3 +44,37 @@ class SaleRecordRead(BaseModel):
     es_fin_de_semana: int | None
     promocion: str | None
     es_campana_comercial: int | None
+
+
+class LoginRequest(BaseModel):
+    """Credenciales para iniciar sesión en la API."""
+
+    username: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class TokenResponse(BaseModel):
+    """Token de acceso devuelto al iniciar sesión."""
+
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+class ApiUserCreate(BaseModel):
+    """Datos para crear una cuenta de API desde una sesión administradora."""
+
+    username: str = Field(min_length=3, max_length=80, pattern=r"^[a-zA-Z0-9_.-]+$")
+    password: str = Field(min_length=12, max_length=128)
+    role: Literal["ADMIN", "ANALYST"] = "ANALYST"
+
+
+class ApiUserRead(BaseModel):
+    """Datos públicos de una cuenta de API."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    role: str
+    is_active: bool
