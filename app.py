@@ -11,9 +11,10 @@ from sklearn.decomposition import PCA
 from data_generator import generar_dataset
 from preprocessing import ejecutar_pipeline_completo
 from models import (
-    dividir_datos, entrenar_random_forest, entrenar_arbol_decision,
-    evaluar_modelo, entrenar_kmeans, importancia_variables,
-    obtener_variables_predictoras, predecir_nuevo_producto,
+    entrenar_kmeans,
+    importancia_variables,
+    obtener_variables_predictoras,
+    predecir_nuevo_producto,
 )
 from recommendations import generar_recomendaciones
 from services.training_service import entrenar_modelos
