@@ -378,7 +378,10 @@ with st.sidebar:
         st.rerun()
 
     st.markdown('<div class="sidebar-section-label">🤖 Gemini IA</div>', unsafe_allow_html=True)
-    st.markdown('<span class="status-pill status-ok">Gemini activo ✓</span>', unsafe_allow_html=True)
+    if gemini_disponible():
+        st.markdown('<span class="status-pill status-ok">Gemini configurado ✓</span>', unsafe_allow_html=True)
+    else:
+        st.markdown('<span class="status-pill status-pending">Gemini no configurado</span>', unsafe_allow_html=True)
 
     st.markdown("---")
     st.caption(f"👤 {st.session_state.get('nombre_usuario', '')} · {st.session_state.get('rol_usuario', '')}")
