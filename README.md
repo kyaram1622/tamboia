@@ -57,6 +57,23 @@ La demo utiliza información ficticia. La autenticación incluida también es de
 ### Resultados
 ![Resultados y visualizaciones](assets/resultados.png)
 
+## API backend
+
+El proyecto incluye una API REST inicial desarrollada con FastAPI, independiente de la interfaz Streamlit.
+
+- `GET /health`: comprueba que la API está activa.
+- `POST /api/v1/recommendations`: recibe registros de ventas en formato JSON y devuelve recomendaciones basadas en los campos requeridos.
+
+Para iniciar la API localmente:
+
+```bash
+uvicorn api.main:app --reload
+```
+
+La documentación interactiva queda disponible en `http://127.0.0.1:8000/docs`.
+
+Esta API es una primera integración y no sustituye todavía la aplicación Streamlit ni incorpora persistencia de datos o autenticación.
+
 ## Tecnologías
 
 | Tecnología | Uso |
