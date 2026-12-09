@@ -65,6 +65,7 @@ El proyecto incorpora una API REST desarrollada con FastAPI, separada de la inte
 |---|---|---|
 | GET | `/health` | Comprueba el estado del servicio (público) |
 | POST | `/api/v1/auth/login` | Valida credenciales y devuelve un JWT |
+| POST | `/api/v1/auth/change-password` | Cambia la contraseña propia e invalida JWT anteriores |
 | POST | `/api/v1/users` | Crea cuentas de API (solo ADMIN) |
 | POST | `/api/v1/recommendations` | Genera recomendaciones (ADMIN o ANALYST) |
 | POST | `/api/v1/records` | Almacena un registro (ADMIN o ANALYST) |
@@ -106,6 +107,14 @@ Ejemplo de inicio de sesión:
 ```
 
 El administrador puede crear cuentas con `POST /api/v1/users`. Los roles disponibles son `ADMIN` y `ANALYST`. Las contraseñas se almacenan con hash Argon2 y los tokens JWT vencen en 30 minutos. La cuenta de demostración de Streamlit sigue separada de las cuentas de la API.
+
+Cada usuario autenticado puede cambiar su contraseña mediante `POST /api/v1/auth/change-password`, enviando la contraseña actual y una nueva de 12 a 128 caracteres. El cambio invalida los JWT anteriores. Si se pierde el acceso a una cuenta, existe una herramienta local para restablecerla desde un entorno autorizado:
+
+```bash
+python -m scripts.reset_api_user_password
+```
+
+La herramienta solicita la cuenta y la nueva contraseña sin mostrarla en pantalla. Usa la misma variable `DATABASE_URL` que la API y aumenta la versión de credenciales para invalidar los tokens anteriores. No es un endpoint público. Consulta [la guía de seguridad de cuentas](docs/api-security.md) antes de usarla.
 
 No reutilices contraseñas personales ni publiques el archivo `.env`. Para un despliegue público, configura secretos propios en el proveedor y utiliza PostgreSQL administrado con almacenamiento persistente.
 
