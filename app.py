@@ -11,11 +11,13 @@ from sklearn.decomposition import PCA
 from data_generator import generar_dataset
 from preprocessing import ejecutar_pipeline_completo
 from models import (
-    dividir_datos, entrenar_random_forest, entrenar_arbol_decision,
-    evaluar_modelo, entrenar_kmeans, importancia_variables,
-    obtener_variables_predictoras, predecir_nuevo_producto,
+    entrenar_kmeans,
+    importancia_variables,
+    obtener_variables_predictoras,
+    predecir_nuevo_producto,
 )
 from recommendations import generar_recomendaciones
+from services.training_service import entrenar_modelos
 from auth import requiere_login, logout
 from gemini_client import gemini_disponible, generar_recomendacion_gemini, generar_analisis_dashboard_gemini
 
@@ -293,25 +295,10 @@ def inicializar_estado():
 
 
 def entrenar_todos_los_modelos():
+    """Entrena los modelos y guarda sus resultados en la sesión de Streamlit."""
     df = st.session_state.resultado_prep["df_preprocesado"]
-    X_train, X_test, y_train, y_test, X_cols = dividir_datos(df)
-
-    rf = entrenar_random_forest(X_train, y_train)
-    eval_rf = evaluar_modelo(rf, X_test, y_test)
-
-    dt = entrenar_arbol_decision(X_train, y_train)
-    eval_dt = evaluar_modelo(dt, X_test, y_test)
-
-    km_resultado = entrenar_kmeans(df, n_clusters=4)
-
-    st.session_state.rf = rf
-    st.session_state.dt = dt
-    st.session_state.eval_rf = eval_rf
-    st.session_state.eval_dt = eval_dt
-    st.session_state.km_resultado = km_resultado
-    st.session_state.X_cols = X_cols
-    st.session_state.X_test = X_test
-    st.session_state.y_test = y_test
+    resultados = entrenar_modelos(df)
+    st.session_state.update(resultados)
     st.session_state.modelos_entrenados = True
 
 
