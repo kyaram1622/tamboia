@@ -265,3 +265,29 @@ La etiqueta de nivel de demanda se obtiene a partir del total vendido por produc
 ---
 
 Este repositorio es un proyecto de aprendizaje y portafolio. Las mejoras y decisiones técnicas se documentan mediante commits, ramas y Pull Requests.
+
+
+## Despliegue de la API en Render
+
+La API puede desplegarse como un servicio web independiente de Streamlit. El archivo `render.yaml` contiene la configuración inicial y `requirements-api.txt` instala solo las dependencias necesarias para el backend.
+
+### Preparación
+
+1. Crea una base de datos PostgreSQL administrada y persistente en el proveedor que elijas.
+2. Copia su URL de conexión interna o externa según las instrucciones del proveedor y configúrala como `DATABASE_URL` en el servicio. Debe ser compatible con SQLAlchemy y usar el controlador `postgresql+psycopg://`.
+3. En Render, crea un Blueprint desde este repositorio y revisa los recursos y variables que propone `render.yaml`.
+4. Configura `DATABASE_URL` antes del primer despliegue. Render generará `JWT_SECRET_KEY` y `API_ADMIN_PASSWORD`; consulta sus valores privados desde el panel del servicio y guárdalos en un gestor seguro.
+5. Cuando el despliegue termine, comprueba `/health` y abre `/docs` para probar los endpoints.
+
+El comando de inicio aplica las migraciones con Alembic antes de arrancar Uvicorn. La base de datos debe estar disponible en ese momento. No uses SQLite en el disco efímero de un servicio alojado para guardar datos que deban conservarse.
+
+### Variables de entorno
+
+| Variable | Uso |
+|---|---|
+| `DATABASE_URL` | URL de conexión a PostgreSQL persistente |
+| `JWT_SECRET_KEY` | Clave privada para firmar tokens JWT |
+| `API_ADMIN_USERNAME` | Usuario administrador inicial |
+| `API_ADMIN_PASSWORD` | Contraseña inicial del administrador (mínimo 12 caracteres) |
+
+El plan gratuito de un servicio web puede suspenderse por inactividad y no es adecuado para garantizar disponibilidad continua. Verifica los límites y posibles costos del proveedor antes de crear una base de datos o elegir un plan. Este despliegue no modifica la demo de Streamlit.
