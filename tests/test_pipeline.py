@@ -67,3 +67,47 @@ def test_modelo_entrena_y_predice_con_la_particion_agrupada():
     predicciones = modelo.predict(X_test)
     assert len(predicciones) == len(y_test)
     assert set(predicciones).issubset({"Alta", "Media", "Baja"})
+
+
+def test_dividir_datos_rechaza_test_size_fuera_de_rango():
+    df = pd.DataFrame(
+        {
+            "cantidad_vendida_norm": [0.1, 0.2, 0.3, 0.4],
+            "nivel_demanda": ["Alta", "Baja", "Alta", "Baja"],
+        }
+    )
+
+    import pytest
+
+    with pytest.raises(ValueError, match="test_size"):
+        dividir_datos(df, test_size=1)
+
+
+def test_dividir_datos_informa_si_falta_la_columna_objetivo():
+    import pytest
+
+    with pytest.raises(ValueError, match="nivel_demanda"):
+        dividir_datos(pd.DataFrame({"cantidad_vendida_norm": [0.1, 0.2]}))
+
+
+def test_dividir_datos_informa_si_hay_pocos_grupos():
+    import pytest
+
+    df = pd.DataFrame(
+        {
+            "cantidad_vendida_norm": [0.1, 0.2, 0.3, 0.4],
+            "nivel_demanda": ["Alta", "Baja", "Alta", "Baja"],
+            "grupo_producto_tienda": ["A", "B", "C", "D"],
+        }
+    )
+
+    with pytest.raises(ValueError, match="al menos 5 grupos"):
+        dividir_datos(df)
+
+
+def test_dividir_datos_rechaza_dataframe_vacio():
+    import pytest
+
+    with pytest.raises(ValueError, match="vacío"):
+        dividir_datos(pd.DataFrame())
+
