@@ -73,11 +73,14 @@ def fase3_nuevas_variables(df: pd.DataFrame) -> dict:
     df = df.sort_values("fecha_venta")
     df["promedio_ventas_7d"] = (
         df.groupby(["producto", "tienda"])["cantidad_vendida"]
-        .transform(lambda s: s.rolling(window=7, min_periods=1).mean())
+        .transform(lambda s: s.shift(1).rolling(window=7, min_periods=1).mean())
     )
     df["promedio_ventas_30d"] = (
         df.groupby(["producto", "tienda"])["cantidad_vendida"]
-        .transform(lambda s: s.rolling(window=30, min_periods=1).mean())
+        .transform(lambda s: s.shift(1).rolling(window=30, min_periods=1).mean())
+    )
+    df[["promedio_ventas_7d", "promedio_ventas_30d"]] = (
+        df[["promedio_ventas_7d", "promedio_ventas_30d"]].fillna(0)
     )
 
     log = {
@@ -158,6 +161,12 @@ def fase6_nivel_demanda(df: pd.DataFrame) -> dict:
         ventas_por_producto[["producto", "categoria", "tienda", "total_vendido", "nivel_demanda"]],
         on=["producto", "categoria", "tienda"],
         how="left",
+    )
+
+    # Identificador auxiliar para separar grupos completos en entrenamiento/prueba.
+    # No se utiliza como variable predictora.
+    df["grupo_producto_tienda"] = (
+        df["producto"].astype(str) + "||" + df["tienda"].astype(str)
     )
 
     distribucion = df["nivel_demanda"].value_counts().to_dict()
