@@ -148,7 +148,7 @@ La aplicación incluye tres perfiles de demostración para probar la navegación
 | analista | Analista de Datos |
 | gerente | Gerente de Tienda |
 
-Las contraseñas de demostración se muestran en la pantalla de inicio de sesión. Estas cuentas son únicamente para probar el proyecto con datos simulados; no deben utilizarse para proteger información real ni reutilizarse en otros servicios. El mecanismo de autenticación del proyecto es demostrativo y no está diseñado como sistema de acceso para producción.
+Las contraseñas de demostración se muestran en la pantalla de inicio de sesión. El formulario limita los intentos fallidos dentro de la sesión actual del navegador. Estas cuentas son públicas y únicamente sirven para probar el proyecto con datos simulados; no deben utilizarse para proteger información real ni reutilizarse en otros servicios. El control de intentos por sesión no sustituye un limitador centralizado por usuario o dirección IP. El mecanismo de autenticación es demostrativo y no está diseñado para producción.
 
 ## Configuración opcional de Gemini
 
