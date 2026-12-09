@@ -19,6 +19,30 @@ El sistema permite trabajar con un conjunto de datos de ventas, realizar su prep
 
 La aplicación utiliza un **dataset simulado**. No representa ventas reales de las tiendas Tambo+, ya que no se contó con acceso a esa información.
 
+## Vistas de la aplicación
+
+A continuación se muestran algunas pantallas de los módulos desarrollados:
+
+### Resumen del proyecto
+
+![Pantalla de resumen de Tambo+](assets/resumen.png)
+
+### Entrenamiento de modelos
+
+![Módulo de entrenamiento de modelos](assets/entrenamiento.png)
+
+### Importancia de variables
+
+![Gráfico de importancia de variables](assets/importancia-variables.png)
+
+### Clasificación de productos
+
+![Módulo de clasificación de productos](assets/clasificacion.png)
+
+### Resultados y visualizaciones
+
+![Gráficos de resultados del sistema](assets/resultados.png)
+
 ## Funcionalidades
 
 - **Resumen del proyecto:** vista general de la aplicación y sus indicadores.
@@ -48,16 +72,22 @@ La aplicación utiliza un **dataset simulado**. No representa ventas reales de l
 
 ```text
 tamboia/
-├── app.py                # Aplicación principal de Streamlit
-├── auth.py               # Módulo de autenticación
-├── data_generator.py     # Generación del conjunto de datos simulado
-├── preprocessing.py      # Limpieza y transformación de datos
-├── models.py             # Entrenamiento y evaluación de modelos
-├── recommendations.py    # Recomendaciones de reposición
-├── gemini_client.py      # Cliente para integración con Gemini
-├── logo-tambo.png        # Recurso gráfico
-├── requirements.txt      # Dependencias del proyecto
-└── README.md             # Documentación
+├── assets/                   # Capturas de pantalla del sistema
+│   ├── resumen.png
+│   ├── entrenamiento.png
+│   ├── importancia-variables.png
+│   ├── clasificacion.png
+│   └── resultados.png
+├── app.py                    # Aplicación principal de Streamlit
+├── auth.py                   # Módulo de autenticación
+├── data_generator.py         # Generación del conjunto de datos simulado
+├── preprocessing.py          # Limpieza y transformación de datos
+├── models.py                 # Entrenamiento y evaluación de modelos
+├── recommendations.py        # Recomendaciones de reposición
+├── gemini_client.py          # Cliente para integración con Gemini
+├── logo-tambo.png            # Recurso gráfico
+├── requirements.txt          # Dependencias del proyecto
+└── README.md                 # Documentación
 ```
 
 ## Requisitos previos
@@ -134,4 +164,3 @@ Los resultados obtenidos dependen de los datos simulados y de las característic
 GitHub: [@kyaram1622](https://github.com/kyaram1622)
 
 ---
-
