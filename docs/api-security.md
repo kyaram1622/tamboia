@@ -27,4 +27,10 @@ La nueva contraseña debe tener entre 12 y 128 caracteres. No se permite reutili
 
 ## Recuperación administrativa
 
-Este flujo permite cambiar la contraseña cuando el usuario todavía puede autenticarse. No implementa recuperación por correo ni un mecanismo de restablecimiento sin contraseña actual. Si se pierde el acceso a la cuenta administradora, debe realizarse un procedimiento de recuperación controlado directamente sobre la base de datos, con acceso autorizado y respaldo previo; no se debe exponer una ruta pública que permita cambiar contraseñas sin autenticación.
+Este flujo permite cambiar la contraseña cuando el usuario todavía puede autenticarse. No implementa recuperación por correo. Si se pierde el acceso a una cuenta, un operador autorizado puede restablecerla desde un entorno con acceso a la base de datos:
+
+```bash
+python -m scripts.reset_api_user_password
+```
+
+La herramienta solicita el nombre de usuario y la nueva contraseña dos veces, sin mostrarla en pantalla. Utiliza la variable `DATABASE_URL`, guarda un hash Argon2 e incrementa `token_version` para invalidar los JWT anteriores. Antes de ejecutarla, confirma que el entorno apunta a la base de datos correcta y que existe un respaldo reciente. No se debe convertir este procedimiento en una ruta HTTP pública.
