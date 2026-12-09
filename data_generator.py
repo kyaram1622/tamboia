@@ -4,9 +4,6 @@ import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta
 
-# Semilla fija para que el dataset sea reproducible
-np.random.seed(42)
-
 CATALOGO = {
     "Bebidas": [
         "Coca Cola 500ml", "Inca Kola 500ml", "Agua San Luis 625ml",
@@ -99,9 +96,20 @@ def _factor_demanda(producto: str, categoria: str, dia_semana: str, hora: int, t
     return factor
 
 
-def generar_dataset(n_dias: int = 180, semillas_por_dia: int = 60) -> pd.DataFrame:
-    
-    fecha_fin = datetime(2026, 6, 19)
+def generar_dataset(
+    n_dias: int = 180,
+    semillas_por_dia: int = 60,
+    seed: int = 42,
+    fecha_fin: datetime | None = None,
+) -> pd.DataFrame:
+    """
+    Genera un conjunto de ventas simulado y reproducible.
+
+    Por defecto, el periodo termina en la fecha actual. Se puede indicar
+    una fecha de cierre y una semilla para repetir experimentos.
+    """
+    rng = np.random.default_rng(seed)
+    fecha_fin = fecha_fin or datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     fecha_inicio = fecha_fin - timedelta(days=n_dias)
 
     registros = []
@@ -112,14 +120,14 @@ def generar_dataset(n_dias: int = 180, semillas_por_dia: int = 60) -> pd.DataFra
         temporada = _temporada(fecha_actual)
 
         for _ in range(semillas_por_dia):
-            categoria = np.random.choice(list(CATALOGO.keys()))
-            producto = np.random.choice(CATALOGO[categoria])
-            tienda = np.random.choice(TIENDAS)
-            hora = int(np.clip(np.random.normal(loc=15, scale=5), 6, 23))
-            promo = np.random.choice(PROMOCIONES, p=[0.65, 0.15, 0.12, 0.08])
+            categoria = rng.choice(list(CATALOGO.keys()))
+            producto = rng.choice(CATALOGO[categoria])
+            tienda = rng.choice(TIENDAS)
+            hora = int(np.clip(rng.normal(loc=15, scale=5), 6, 23))
+            promo = rng.choice(PROMOCIONES, p=[0.65, 0.15, 0.12, 0.08])
 
             factor = _factor_demanda(producto, categoria, dia_semana, hora, temporada, promo)
-            base = np.random.poisson(lam=4)
+            base = rng.poisson(lam=4)
             cantidad_vendida = max(1, int(base * factor))
 
             registros.append({
