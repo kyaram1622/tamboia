@@ -26,3 +26,7 @@ jobs:
           pip install pytest
       - name: Ejecutar pruebas
         run: pytest -q
+      - name: Validar migraciones de base de datos
+        run: alembic upgrade head
+        env:
+          DATABASE_URL: sqlite:///./ci_migrations.db
