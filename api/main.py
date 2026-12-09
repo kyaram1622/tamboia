@@ -2,32 +2,49 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from api.database import Base, engine, get_db
+from api.database import Base, SessionLocal, engine, get_db
 from api import db_models  # Registra los modelos antes de crear las tablas.
+from api.db_models import ApiUser
 from api.persistence_service import crear_registro, listar_registros
 from api.schemas import (
+    ApiUserCreate,
+    ApiUserRead,
+    LoginRequest,
     RecommendationRequest,
     RecommendationResponse,
     SaleRecordCreate,
     SaleRecordRead,
+    TokenResponse,
+)
+from api.security import (
+    TOKEN_MINUTES,
+    bootstrap_admin,
+    create_access_token,
+    get_current_user,
+    hash_password,
+    require_roles,
+    verify_password,
 )
 from services.recommendation_service import generar_recomendaciones_desde_registros
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Crea las tablas necesarias al iniciar la API."""
+    """Prepara las tablas y la cuenta administradora inicial."""
     Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        bootstrap_admin(db)
     yield
 
 
 app = FastAPI(
     title="Tambo+ IA API",
-    description="API REST para consultar recomendaciones y almacenar registros de ventas.",
-    version="1.1.0",
+    description="API REST para recomendaciones y registros de ventas con autenticación.",
+    version="1.2.0",
     lifespan=lifespan,
 )
 
@@ -38,11 +55,62 @@ def health_check():
     return {"status": "ok", "service": "tamboia-api"}
 
 
+@app.post("/api/v1/auth/login", response_model=TokenResponse)
+def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    """Autentica una cuenta y devuelve un JWT de corta duración."""
+    user = db.scalar(select(ApiUser).where(ApiUser.username == payload.username))
+    if user is None or not user.is_active or not verify_password(
+        payload.password, user.hashed_password
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuario o contraseña incorrectos.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token = create_access_token(user.username, user.role)
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": TOKEN_MINUTES * 60,
+    }
+
+
+@app.post(
+    "/api/v1/users",
+    response_model=ApiUserRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def crear_usuario_api(
+    payload: ApiUserCreate,
+    db: Session = Depends(get_db),
+    _: ApiUser = Depends(require_roles("ADMIN")),
+):
+    """Permite que un administrador cree cuentas para consumir la API."""
+    existing = db.scalar(select(ApiUser).where(ApiUser.username == payload.username))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="El nombre de usuario ya existe.")
+
+    user = ApiUser(
+        username=payload.username,
+        hashed_password=hash_password(payload.password),
+        role=payload.role,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
 @app.post(
     "/api/v1/recommendations",
     response_model=RecommendationResponse,
 )
-def obtener_recomendaciones(payload: RecommendationRequest):
+def obtener_recomendaciones(
+    payload: RecommendationRequest,
+    _: ApiUser = Depends(require_roles("ADMIN", "ANALYST")),
+):
     """Genera recomendaciones a partir de registros enviados por el cliente."""
     try:
         recomendaciones = generar_recomendaciones_desde_registros(payload.records)
@@ -56,6 +124,7 @@ def obtener_recomendaciones(payload: RecommendationRequest):
 def crear_registro_venta(
     payload: SaleRecordCreate,
     db: Session = Depends(get_db),
+    _: ApiUser = Depends(require_roles("ADMIN", "ANALYST")),
 ):
     """Valida y almacena un registro de ventas."""
     return crear_registro(db, payload)
@@ -66,13 +135,17 @@ def obtener_registros(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
+    _: ApiUser = Depends(require_roles("ADMIN", "ANALYST")),
 ):
     """Lista registros almacenados con paginación."""
     return listar_registros(db, limit=limit, offset=offset)
 
 
 @app.get("/api/v1/recommendations/stored", response_model=RecommendationResponse)
-def obtener_recomendaciones_guardadas(db: Session = Depends(get_db)):
+def obtener_recomendaciones_guardadas(
+    db: Session = Depends(get_db),
+    _: ApiUser = Depends(require_roles("ADMIN", "ANALYST")),
+):
     """Genera recomendaciones a partir de los registros persistidos."""
     records = listar_registros(db, limit=500, offset=0)
     if not records:
@@ -81,9 +154,19 @@ def obtener_recomendaciones_guardadas(db: Session = Depends(get_db)):
             detail="No hay registros almacenados para generar recomendaciones.",
         )
 
-    payload = [record.__dict__ for record in records]
-    for item in payload:
-        item.pop("_sa_instance_state", None)
+    payload = [
+        {
+            "producto": record.producto,
+            "tienda": record.tienda,
+            "total_vendido": record.total_vendido,
+            "nivel_demanda": record.nivel_demanda,
+            "cantidad_vendida": record.cantidad_vendida,
+            "es_fin_de_semana": record.es_fin_de_semana,
+            "promocion": record.promocion,
+            "es_campana_comercial": record.es_campana_comercial,
+        }
+        for record in records
+    ]
 
     try:
         recomendaciones = generar_recomendaciones_desde_registros(payload)
