@@ -87,12 +87,13 @@ tamboia/
 ├── gemini_client.py          # Cliente para integración con Gemini
 ├── logo-tambo.png            # Recurso gráfico
 ├── requirements.txt          # Dependencias del proyecto
+├── .env.example              # Ejemplo de configuración local
 └── README.md                 # Documentación
 ```
 
 ## Requisitos previos
 
-- Python 3.9 o superior.
+- Python 3.10 o superior.
 - Git (opcional, para clonar el repositorio).
 
 ## Instalación y ejecución
@@ -135,6 +136,35 @@ tamboia/
    ```text
    http://localhost:8501
    ```
+
+
+## Acceso de demostración
+
+La aplicación incluye tres perfiles de demostración para probar la navegación según el rol:
+
+| Usuario | Rol |
+|---|---|
+| admin | Administrador |
+| analista | Analista de Datos |
+| gerente | Gerente de Tienda |
+
+Las contraseñas de demostración se muestran en la pantalla de inicio de sesión. Estas cuentas son únicamente para probar el proyecto con datos simulados; no deben utilizarse para proteger información real ni reutilizarse en otros servicios. El mecanismo de autenticación del proyecto es demostrativo y no está diseñado como sistema de acceso para producción.
+
+## Configuración opcional de Gemini
+
+La integración con Gemini es opcional. Para activarla, configura la variable `GEMINI_API_KEY` en el entorno local o en los secretos de Streamlit.
+
+**Opción 1: archivo .env local**
+
+1. Copia `.env.example` a un archivo llamado `.env`.
+2. Reemplaza el valor de ejemplo por tu propia clave.
+3. No subas el archivo `.env` a GitHub.
+
+**Opción 2: Streamlit Community Cloud**
+
+En la configuración de la aplicación, agrega `GEMINI_API_KEY` en la sección **Secrets**. No escribas la clave directamente en el código fuente.
+
+Si no se configura la clave, el resto de los módulos puede utilizarse sin las recomendaciones generadas por Gemini.
 
 ## Flujo de uso
 
