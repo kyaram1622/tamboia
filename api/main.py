@@ -1,6 +1,5 @@
 """Aplicación REST de Tambo+ IA."""
 
-import pandas as pd
 from fastapi import FastAPI, HTTPException
 
 from api.schemas import RecommendationRequest, RecommendationResponse
