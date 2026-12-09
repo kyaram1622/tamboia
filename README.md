@@ -48,7 +48,7 @@ A continuación se muestran algunas pantallas de los módulos desarrollados:
 - **Resumen del proyecto:** vista general de la aplicación y sus indicadores.
 - **Adquisición de datos:** generación y exploración de datos simulados de ventas.
 - **Preprocesamiento:** ejecución de seis fases de limpieza y transformación.
-- **Entrenamiento:** ejecución de Random Forest, Árbol de Decisión y K-Means.
+- **Entrenamiento:** ejecución de Random Forest y Árbol de Decisión para clasificación, además de K-Means para segmentación.
 - **Evaluación:** consulta de métricas como Accuracy, Precision, Recall y F1-Score, además de matrices de confusión y gráficos comparativos.
 - **Clasificación:** predicción del nivel de demanda de un producto (Alta, Media o Baja).
 - **Segmentación:** agrupación de productos con comportamientos de venta similares mediante K-Means y visualización PCA en 2D.
@@ -182,7 +182,11 @@ Si no se configura la clave, el resto de los módulos puede utilizarse sin las r
 
 El conjunto de datos es simulado porque no se dispuso de registros reales de ventas de Tambo+. Su generador utiliza variables como producto, categoría, tienda, fecha, día de la semana, temporada, horario, promoción y cantidad vendida.
 
-Cada vez que se regenera el dataset, los datos pueden cambiar. Por ello, es necesario volver a entrenar los modelos antes de consultar los resultados.
+El generador utiliza una semilla fija por defecto para facilitar la reproducibilidad y toma la fecha actual como cierre del periodo simulado. Se puede cambiar la semilla o indicar otra fecha final al llamar a `generar_dataset`. Cada vez que se regenera el dataset, es necesario volver a ejecutar el preprocesamiento y entrenar los modelos.
+
+## Validación de los modelos
+
+La partición de entrenamiento y prueba se realiza por grupos de producto y tienda. De esta manera, los registros de una misma combinación no se reparten entre ambos conjuntos, lo que reduce el riesgo de que el modelo evalúe combinaciones que ya vio durante el entrenamiento. Los promedios móviles se calculan con registros anteriores y no incluyen la venta de la fila actual.
 
 ## Alcance y limitaciones
 
