@@ -111,3 +111,121 @@ def test_dividir_datos_rechaza_dataframe_vacio():
     with pytest.raises(ValueError, match="vacío"):
         dividir_datos(pd.DataFrame())
 
+
+
+def _modelo_prueba_prediccion(columnas=None):
+    from sklearn.tree import DecisionTreeClassifier
+
+    if columnas is None:
+        columnas = [
+            "cantidad_vendida_norm",
+            "hora_compra_norm",
+            "promedio_ventas_7d_norm",
+            "promedio_ventas_30d_norm",
+            "es_fin_de_semana",
+            "es_campana_comercial",
+            "dia_semana_sin",
+            "dia_semana_cos",
+            "cat_Bebidas",
+        ]
+    X = pd.DataFrame(
+        [
+            [0.1, 0.2, 0.3, 0.4, 0, 0, 0.1, 0.9, 1],
+            [0.8, 0.7, 0.6, 0.5, 1, 1, 0.9, 0.1, 0],
+            [0.2, 0.3, 0.2, 0.1, 0, 0, 0.2, 0.8, 1],
+            [0.9, 0.8, 0.7, 0.6, 1, 1, 0.8, 0.2, 0],
+        ],
+        columns=columnas,
+    )
+    y = ["Alta", "Baja", "Alta", "Baja"]
+    return DecisionTreeClassifier(random_state=42).fit(X, y), columnas
+
+
+def _datos_prediccion_validos():
+    return {
+        "cantidad_vendida_norm": 0.4,
+        "hora_compra_norm": 0.5,
+        "promedio_ventas_7d_norm": 0.3,
+        "promedio_ventas_30d_norm": 0.2,
+        "es_fin_de_semana": 0,
+        "es_campana_comercial": 0,
+        "dia_semana_sin": 0.7,
+        "dia_semana_cos": 0.2,
+        "cat_Bebidas": 1,
+    }
+
+
+def test_prediccion_usa_el_mismo_orden_de_columnas_del_entrenamiento():
+    from models import predecir_nuevo_producto
+
+    modelo, columnas = _modelo_prueba_prediccion()
+    datos = _datos_prediccion_validos()
+    datos = dict(reversed(list(datos.items())))
+
+    prediccion, probabilidades = predecir_nuevo_producto(modelo, columnas, datos)
+
+    assert prediccion in {"Alta", "Baja"}
+    assert probabilidades is not None
+    assert abs(sum(probabilidades.values()) - 1) < 1e-9
+
+
+def test_prediccion_completa_dummies_no_seleccionadas_con_cero():
+    from models import predecir_nuevo_producto
+
+    modelo, columnas = _modelo_prueba_prediccion()
+    datos = _datos_prediccion_validos()
+    datos.pop("cat_Bebidas")
+
+    prediccion, _ = predecir_nuevo_producto(modelo, columnas, datos)
+    assert prediccion in {"Alta", "Baja"}
+
+
+def test_prediccion_rechaza_variables_base_faltantes():
+    import pytest
+    from models import predecir_nuevo_producto
+
+    modelo, columnas = _modelo_prueba_prediccion()
+    datos = _datos_prediccion_validos()
+    datos.pop("hora_compra_norm")
+
+    with pytest.raises(ValueError, match="variables obligatorias"):
+        predecir_nuevo_producto(modelo, columnas, datos)
+
+
+def test_prediccion_rechaza_variables_desconocidas():
+    import pytest
+    from models import predecir_nuevo_producto
+
+    modelo, columnas = _modelo_prueba_prediccion()
+    datos = _datos_prediccion_validos()
+    datos["variable_inexistente"] = 1
+
+    with pytest.raises(ValueError, match="no reconoce"):
+        predecir_nuevo_producto(modelo, columnas, datos)
+
+
+def test_prediccion_rechaza_valores_no_numericos_o_no_finitos():
+    import pytest
+    from models import predecir_nuevo_producto
+
+    modelo, columnas = _modelo_prueba_prediccion()
+    datos = _datos_prediccion_validos()
+    datos["cantidad_vendida_norm"] = "muchas"
+
+    with pytest.raises(ValueError, match="numéricas"):
+        predecir_nuevo_producto(modelo, columnas, datos)
+
+    datos["cantidad_vendida_norm"] = float("nan")
+    with pytest.raises(ValueError, match="nulos o infinitos"):
+        predecir_nuevo_producto(modelo, columnas, datos)
+
+
+def test_prediccion_rechaza_columnas_distintas_a_las_del_modelo():
+    import pytest
+    from models import predecir_nuevo_producto
+
+    modelo, columnas = _modelo_prueba_prediccion()
+    columnas_invertidas = list(reversed(columnas))
+
+    with pytest.raises(ValueError, match="no coinciden"):
+        predecir_nuevo_producto(modelo, columnas_invertidas, _datos_prediccion_validos())
