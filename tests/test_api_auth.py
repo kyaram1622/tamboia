@@ -125,3 +125,52 @@ def test_analista_no_puede_crear_usuarios(auth_client):
     )
 
     assert response.status_code == 403
+
+
+def test_usuario_puede_cambiar_su_contrasena_y_revocar_token_anterior(auth_client):
+    old_headers = login(auth_client, "admin-test", "password-segura-123")
+    response = auth_client.post(
+        "/api/v1/auth/change-password",
+        headers=old_headers,
+        json={
+            "current_password": "password-segura-123",
+            "new_password": "nueva-clave-segura-789",
+        },
+    )
+
+    assert response.status_code == 200
+    assert auth_client.get("/api/v1/records", headers=old_headers).status_code == 401
+
+    assert auth_client.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "password-segura-123"},
+    ).status_code == 401
+    new_headers = login(auth_client, "admin-test", "nueva-clave-segura-789")
+    assert auth_client.get("/api/v1/records", headers=new_headers).status_code == 200
+
+
+def test_cambiar_contrasena_rechaza_contrasena_actual_incorrecta(auth_client):
+    headers = login(auth_client, "admin-test", "password-segura-123")
+    response = auth_client.post(
+        "/api/v1/auth/change-password",
+        headers=headers,
+        json={
+            "current_password": "no-es-la-clave",
+            "new_password": "nueva-clave-segura-789",
+        },
+    )
+
+    assert response.status_code == 400
+    assert login(auth_client, "admin-test", "password-segura-123")
+
+
+def test_cambiar_contrasena_requiere_autenticacion(auth_client):
+    response = auth_client.post(
+        "/api/v1/auth/change-password",
+        json={
+            "current_password": "password-segura-123",
+            "new_password": "nueva-clave-segura-789",
+        },
+    )
+
+    assert response.status_code == 401
