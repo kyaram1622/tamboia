@@ -108,9 +108,16 @@ def generar_dataset(
     Por defecto, el periodo termina en la fecha actual. Se puede indicar
     una fecha de cierre y una semilla para repetir experimentos.
     """
+    if not isinstance(n_dias, int) or isinstance(n_dias, bool) or n_dias < 1:
+        raise ValueError("n_dias debe ser un entero mayor o igual que 1.")
+    if not isinstance(semillas_por_dia, int) or isinstance(semillas_por_dia, bool) or semillas_por_dia < 1:
+        raise ValueError("semillas_por_dia debe ser un entero mayor o igual que 1.")
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise ValueError("seed debe ser un entero.")
+
     rng = np.random.default_rng(seed)
     fecha_fin = fecha_fin or datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    fecha_inicio = fecha_fin - timedelta(days=n_dias)
+    fecha_inicio = fecha_fin - timedelta(days=n_dias - 1)
 
     registros = []
     fecha_actual = fecha_inicio

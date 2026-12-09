@@ -229,3 +229,27 @@ def test_prediccion_rechaza_columnas_distintas_a_las_del_modelo():
 
     with pytest.raises(ValueError, match="no coinciden"):
         predecir_nuevo_producto(modelo, columnas_invertidas, _datos_prediccion_validos())
+
+
+def test_generador_crea_exactamente_la_cantidad_de_dias_solicitada():
+    datos = generar_dataset(
+        n_dias=10,
+        semillas_por_dia=2,
+        seed=9,
+        fecha_fin=datetime(2026, 12, 8),
+    )
+
+    assert pd.to_datetime(datos["fecha_venta"]).nunique() == 10
+    assert pd.to_datetime(datos["fecha_venta"]).min() == pd.Timestamp("2026-11-29")
+    assert pd.to_datetime(datos["fecha_venta"]).max() == pd.Timestamp("2026-12-08")
+
+
+def test_generador_rechaza_cantidades_de_dias_invalidas():
+    import pytest
+
+    with pytest.raises(ValueError, match="n_dias"):
+        generar_dataset(n_dias=0)
+    with pytest.raises(ValueError, match="n_dias"):
+        generar_dataset(n_dias=-5)
+    with pytest.raises(ValueError, match="semillas_por_dia"):
+        generar_dataset(n_dias=2, semillas_por_dia=0)
